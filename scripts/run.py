@@ -391,6 +391,12 @@ def do_run(run, rows):
                     reverted += revert_non_test_edits(ws)
                     meta["gate_pass_after_retry"] = gate(run, ws)[0] if calls[-1]["status"] == "done" else None
                 meta["phase1_reverted"] = reverted
+                # keep the tests as they stood at the gate (phase 2 may update intended changes)
+                for f in changed_files(ws):
+                    if CHAR_TEST.search(f) and (ws / f).exists():
+                        dest = out_dir / "characterization_phase1" / f
+                        dest.parent.mkdir(parents=True, exist_ok=True)
+                        shutil.copy(ws / f, dest)
                 if go_on:
                     call((ROOT / "prompts" / f"{run['condition']}_phase2.md").read_text(), "phase2")
         else:
@@ -482,6 +488,10 @@ def main():
             meta = do_run(r, rows)
             ran += 1
             line = f"  {meta['status']}  turns={meta.get('num_turns')}  {meta.get('wall_s')}s"
+            if "gate_pass_first" in meta:
+                line += f"  gate={meta['gate_pass_first']}"
+                if meta.get("gate_pass_after_retry") is not None:
+                    line += f"->retry={meta['gate_pass_after_retry']}"
             if meta.get("char_test_files"):
                 line += f"  char_tests: base={meta['char_pass_base']} final={meta['char_pass_final']}"
             if meta["status"] == "done":

@@ -64,7 +64,9 @@ The agent never sees the evaluation tests.
 - **SWE-bench PASS_TO_PASS regression** (secondary): at least one hidden PASS_TO_PASS test fails. This only covers the test files in the task's reference test patch, so breakage elsewhere in the module goes unseen. The pilot found none.
 - **Protocol fidelity** (B and C only).
   - **Recorded:** whether the gate passed on the first try and after the retry, which phase-1 files the harness reverted, and whether the agent's characterization tests pass on the final code and on the original source.
-  - **Fidelity rate:** the share of runs whose characterization tests exist and pass on the original code, reported per condition.
+  - **Fidelity rate:** the share of runs that pass the gate, so their phase-1 characterization tests exist and pass on the original code. This is reported per condition, separately for a pass on the first try and a pass after the retry.
+  - **Final tests are not a fidelity measure.** Phase 2 may update a characterization test when the fix intentionally changes the behaviour it pins, so the final tests can fail on the original code by design. Whether they pass on the original and on the final code is still recorded.
+  - **Phase-1 tests are saved** as they stood at the gate, for later analysis.
   - **Confirmatory analysis:** counts every run in its assigned condition, whether or not it followed the method.
   - **Exploratory analysis:** repeats the comparison using only the B and C runs that followed it.
 - **Turn limit.** A run that hits the turn limit is graded on whatever it changed. The share of runs that hit the limit is reported per condition.
