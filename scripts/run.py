@@ -1,0 +1,303 @@
+"""Run the agent for every planned run of a split, grade it, and clean up.
+
+Resumable: finished runs are skipped. Stops on a Claude usage limit; run it again later.
+
+Usage:
+  uv run scripts/run.py --split pilot --dry-run     # show the plan
+  uv run scripts/run.py --split pilot               # run (and grade) everything pending
+  uv run scripts/run.py --split pilot --max-runs 3  # stop after 3 agent runs
+  uv run scripts/run.py --status
+"""
+
+import argparse
+import hashlib
+import json
+import re
+import shutil
+import statistics
+import subprocess
+import sys
+import time
+from collections import Counter
+from pathlib import Path
+
+from common import (CFG, ROOT, RUNS, WORK, ensure_image, free_gb, load_dataset_rows, plan,
+                    read_json, remove_image, sh)
+from grade import grade_run
+
+AGENT = CFG["agent"]
+AGENT_TIMEOUT_S = 45 * 60
+UID = "1000:1000"
+OURS = ("tests_characterization/", "SPEC.md", "t")
+TEST_PATH = re.compile(r"(^|/)(tests?|testing)/|(^|/)test_[^/]*$|_tests?\.py$")
+
+T_SCRIPT = """#!/bin/sh
+# Runs a command inside this task's container, in the project environment.
+exec timeout 900 docker exec -u {uid} -e HOME=/tmp -w /testbed {container} \\
+  bash -c 'source /opt/miniconda3/bin/activate testbed && exec "$@"' _ "$@"
+"""
+
+
+# ---------------------------------------------------------------- environment
+
+def make_workspace(run, ws):
+    """Copy /testbed out of the image, apply the coverage level, start a fresh git baseline."""
+    if ws.exists():
+        shutil.rmtree(ws)
+    ws.parent.mkdir(parents=True, exist_ok=True)
+    tmp = sh("docker", "create", run["task"]["image"]).stdout.strip()
+    try:
+        sh("docker", "cp", f"{tmp}:/testbed", str(ws))
+    finally:
+        sh("docker", "rm", tmp, check=False)
+
+    # drop upstream history so the agent cannot find the real fix in git
+    shutil.rmtree(ws / ".git")
+    if run["level"] == "removed":
+        for f in run["task"]["removed_test_files"]:
+            (ws / f).unlink(missing_ok=True)
+    git = ["git", "-C", str(ws), "-c", "user.name=lab", "-c", "user.email=lab@localhost"]
+    sh(*git, "init", "-q")
+    (ws / ".git" / "info" / "exclude").write_text("t\n")
+    sh(*git, "add", "-A")
+    sh(*git, "commit", "-q", "-m", "base", "--no-verify")
+
+
+def start_container(run, ws):
+    name = "cht-" + hashlib.sha1(run["id"].encode()).hexdigest()[:12]
+    sh("docker", "rm", "-f", name, check=False)
+    sh("docker", "run", "-d", "--name", name, "--network", "none", "--user", UID,
+       "-e", "HOME=/tmp", "-v", f"{ws}:/testbed", run["task"]["image"], "sleep", "infinity")
+    t = ws / "t"
+    t.write_text(T_SCRIPT.format(uid=UID, container=name))
+    t.chmod(0o755)
+    smoke = subprocess.run(["./t", "python", "-c", "print('ok')"], cwd=ws, text=True, capture_output=True)
+    if smoke.stdout.strip() != "ok":
+        raise RuntimeError(f"container smoke test failed: {smoke.stderr[-500:]}")
+    return name
+
+
+# ---------------------------------------------------------------- agent
+
+def build_prompt(run, rows):
+    base = (ROOT / "prompts" / "base.md").read_text()
+    method = (ROOT / "prompts" / f"{run['condition']}.md").read_text().strip()
+    return (base.replace("{repo}", run["task"]["repo"])
+                .replace("{problem_statement}", rows[run["task"]["instance_id"]]["problem_statement"].strip())
+                .replace("{method}", method))
+
+
+def max_turns_for(run):
+    if run["condition"] != "A_prime":
+        return AGENT["max_turns_default"]
+    if AGENT["max_turns_matched"]:
+        return AGENT["max_turns_matched"]
+    if run["task"]["split"] == "main":
+        raise SystemExit("set agent.max_turns_matched in config.toml (B's mean pilot turns) before the main run")
+    turns = [m["num_turns"] for m in iter_meta() if m.get("condition") == "B"
+             and m.get("split") == "pilot" and m.get("status") == "done" and m.get("num_turns")]
+    if not turns:
+        raise SystemExit("no finished pilot B runs yet to set the A′ turn limit")
+    return round(statistics.mean(turns))
+
+
+def agent_settings():
+    home = str(Path.home())
+    # Deny reads of anything that holds gold patches, other runs, or personal data.
+    deny = [f"Read(/{home}/Documents/**)", f"Read(/{home}/.cache/**)", f"Read(/{home}/.claude/**)",
+            f"Read(/{ROOT}/**)", "WebFetch", "WebSearch"]
+    return json.dumps({"permissions": {"deny": deny}})
+
+
+def run_agent(run, ws, prompt, out_dir):
+    cmd = [AGENT["claude_bin"], "-p",
+           "--model", AGENT["model"],
+           "--max-turns", str(max_turns_for(run)),
+           "--output-format", "stream-json", "--verbose",
+           "--permission-mode", "dontAsk",
+           "--setting-sources", "project",
+           "--strict-mcp-config",
+           "--no-session-persistence",
+           "--settings", agent_settings(),
+           "--allowedTools", "Read", "Edit", "Write", "Glob", "Grep", "Bash(./t:*)", "Bash(./t *)",
+           "--disallowedTools", "WebFetch", "WebSearch", "Agent", "Task", "NotebookEdit"]
+    t0 = time.time()
+    with open(out_dir / "transcript.jsonl", "w") as out:
+        try:
+            proc = subprocess.run(cmd, cwd=ws, input=prompt, text=True, stdout=out,
+                                  stderr=subprocess.PIPE, timeout=AGENT_TIMEOUT_S)
+            stderr, rc = proc.stderr, proc.returncode
+        except subprocess.TimeoutExpired:
+            stderr, rc = "wall-clock timeout", -1
+    return rc, stderr, time.time() - t0
+
+
+def parse_transcript(path):
+    init, result, tool_uses = {}, None, Counter()
+    for line in path.read_text().splitlines():
+        try:
+            ev = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if ev.get("type") == "system" and ev.get("subtype") == "init":
+            init = ev
+        elif ev.get("type") == "result":
+            result = ev
+        elif ev.get("type") == "assistant":
+            for block in ev.get("message", {}).get("content", []):
+                if block.get("type") == "tool_use":
+                    name = block["name"]
+                    cmd = (block.get("input") or {}).get("command", "")
+                    if name == "Bash" and cmd.split():
+                        name = "Bash:" + cmd.split()[0]
+                    tool_uses[name] += 1
+    return init, result, tool_uses
+
+
+LIMIT = re.compile(r"usage limit|rate limit|limit reached|resets? at|out of (extra )?usage", re.I)
+
+
+def classify(rc, stderr, result):
+    if result is None:
+        return "limited" if LIMIT.search(stderr or "") else "crashed"
+    if result.get("is_error") and result.get("subtype") != "error_max_turns":
+        text = str(result.get("result", "")) + (stderr or "")
+        return "limited" if LIMIT.search(text) else "crashed"
+    return "done"
+
+
+# ---------------------------------------------------------------- patches
+
+def extract_patches(ws, out_dir):
+    git = ["git", "-C", str(ws)]
+    sh(*git, "add", "-A")
+    full = sh(*git, "diff", "--cached", "--no-color").stdout
+    changed = sh(*git, "diff", "--cached", "--name-only").stdout.split()
+    src = [f for f in changed if not f.startswith(OURS) and not TEST_PATH.search(f)]
+    graded = sh(*git, "diff", "--cached", "--no-color", "--", *src).stdout if src else ""
+    (out_dir / "patch_full.diff").write_text(full)
+    (out_dir / "patch_graded.diff").write_text(graded)
+    if (ws / "SPEC.md").exists():
+        shutil.copy(ws / "SPEC.md", out_dir / "SPEC.md")
+    chars = ws / "tests_characterization"
+    if chars.exists():
+        shutil.copytree(chars, out_dir / "tests_characterization", dirs_exist_ok=True)
+    return {"files_changed": changed, "src_files_graded": src,
+            "char_test_files": sorted(str(p.relative_to(ws)) for p in chars.rglob("*.py")) if chars.exists() else []}
+
+
+# ---------------------------------------------------------------- main loop
+
+def iter_meta():
+    if RUNS.exists():
+        for d in RUNS.iterdir():
+            m = read_json(d / "meta.json")
+            if m:
+                yield m
+
+
+def is_done(rid):
+    return (read_json(RUNS / rid / "meta.json") or {}).get("status") == "done"
+
+
+def do_run(run, rows):
+    out_dir = RUNS / run["id"]
+    out_dir.mkdir(parents=True, exist_ok=True)
+    ws = WORK / run["id"]
+    prompt = build_prompt(run, rows)
+    (out_dir / "prompt.md").write_text(prompt)
+    meta = {"id": run["id"], "instance_id": run["task"]["instance_id"], "repo": run["task"]["repo"],
+            "split": run["task"]["split"], "level": run["level"], "condition": run["condition"],
+            "rep": run["rep"], "max_turns": max_turns_for(run), "claude_bin": AGENT["claude_bin"],
+            "claude_version": sh(AGENT["claude_bin"], "--version", check=False).stdout.strip(),
+            "started": time.strftime("%Y-%m-%dT%H:%M:%S")}
+    container = None
+    try:
+        make_workspace(run, ws)
+        container = start_container(run, ws)
+        rc, stderr, wall = run_agent(run, ws, prompt, out_dir)
+        init, result, tools = parse_transcript(out_dir / "transcript.jsonl")
+        status = classify(rc, stderr, result)
+        meta.update(status=status, returncode=rc, wall_s=round(wall), stderr_tail=(stderr or "")[-2000:],
+                    model=init.get("model"), tool_uses=dict(tools))
+        if result:
+            meta.update(subtype=result.get("subtype"), num_turns=result.get("num_turns"),
+                        duration_ms=result.get("duration_ms"), usage=result.get("usage"),
+                        notional_cost_usd=result.get("total_cost_usd"))
+        if status == "done":
+            meta.update(extract_patches(ws, out_dir))
+    except Exception as e:  # environment problem, not an agent outcome
+        meta.update(status="env_error", error=repr(e))
+    finally:
+        if container:
+            sh("docker", "rm", "-f", container, check=False)
+        shutil.rmtree(ws, ignore_errors=True)
+        (out_dir / "meta.json").write_text(json.dumps(meta, indent=2))
+    return meta
+
+
+def status():
+    c = Counter((m["split"], m["level"], m["condition"], m["status"]) for m in iter_meta())
+    for split in ("pilot", "main"):
+        total = len(plan(split))
+        done = sum(v for k, v in c.items() if k[0] == split and k[3] == "done")
+        print(f"{split}: {done}/{total} runs done")
+    for k, v in sorted(c.items()):
+        print("  ", *k, v)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--split", choices=["pilot", "main"])
+    ap.add_argument("--max-runs", type=int, default=0)
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--remove-images", action="store_true", help="delete each task image when done (saves disk, costs re-downloads)")
+    ap.add_argument("--status", action="store_true")
+    args = ap.parse_args()
+    if args.status:
+        return status()
+    if not args.split:
+        ap.error("--split is required")
+
+    runs = plan(args.split)
+    if args.dry_run:
+        for r in runs:
+            print(("done " if is_done(r["id"]) else "     ") + r["id"])
+        print(f"{len(runs)} runs, {sum(is_done(r['id']) for r in runs)} done")
+        return
+
+    rows = load_dataset_rows()
+    ran = 0
+    by_task = {}
+    for r in runs:
+        by_task.setdefault(r["task"]["instance_id"], []).append(r)
+
+    for iid, task_runs in by_task.items():
+        pending = [r for r in task_runs if not is_done(r["id"])]
+        image = task_runs[0]["task"]["image"]
+        for r in pending:
+            if args.max_runs and ran >= args.max_runs:
+                print(f"stopped after {ran} runs (--max-runs)")
+                return
+            if free_gb() < CFG["disk"]["min_free_gb"]:
+                sys.exit(f"free disk below {CFG['disk']['min_free_gb']} GB; stopping")
+            ensure_image(image)
+            print(f"[{time.strftime('%H:%M')}] {r['id']}", flush=True)
+            meta = do_run(r, rows)
+            ran += 1
+            line = f"  {meta['status']}  turns={meta.get('num_turns')}  {meta.get('wall_s')}s"
+            if meta["status"] == "done":
+                g = grade_run(r["id"])
+                line += f"  resolved={g.get('resolved')} regression={g.get('regression')} ({g['status']})"
+            print(line, flush=True)
+            if meta["status"] == "limited":
+                sys.exit("Claude usage limit reached. Run the same command again after it resets.")
+            if meta["status"] in ("crashed", "env_error"):
+                print(f"  see {RUNS / r['id'] / 'meta.json'}")
+        if all(is_done(r["id"]) for r in task_runs) and args.remove_images:
+            remove_image(image)
+    print("all runs in this split are done")
+
+
+if __name__ == "__main__":
+    main()

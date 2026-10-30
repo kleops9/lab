@@ -1,0 +1,97 @@
+"""Grade agent patches with the SWE-bench harness (hidden FAIL_TO_PASS / PASS_TO_PASS tests).
+
+Usage:
+  uv run scripts/grade.py --gold [--split pilot]   # check environments: gold patch must resolve
+  uv run scripts/grade.py                          # grade every finished, ungraded run
+"""
+
+import argparse
+import json
+import sys
+
+from common import ROOT, RUNS, ensure_image, load_tasks, read_json, remove_image, sh
+
+DATASET = ROOT / "tasks" / "dataset.jsonl"
+EVAL_LOGS = ROOT / "logs" / "run_evaluation"
+
+
+def evaluate(instance_id, eval_id, patch):
+    """Run the harness for one patch. Returns the report dict, or None on harness error."""
+    preds = RUNS / eval_id / "prediction.jsonl"
+    preds.parent.mkdir(parents=True, exist_ok=True)
+    preds.write_text(json.dumps(
+        {"instance_id": instance_id, "model_name_or_path": eval_id, "model_patch": patch}) + "\n")
+    proc = sh(sys.executable, "-m", "swebench.harness.run_evaluation",
+              "-d", str(DATASET), "-p", str(preds), "-id", eval_id, "-i", instance_id,
+              "--max_workers", "1", "--report_dir", str(RUNS / eval_id),
+              check=False, cwd=ROOT)
+    (RUNS / eval_id / "grade.log").write_text(proc.stdout + proc.stderr)
+    report = read_json(EVAL_LOGS / eval_id / eval_id / instance_id / "report.json")
+    return report[instance_id] if report else None
+
+
+def summarize(report, patch):
+    if not patch.strip():
+        return {"status": "empty_patch", "resolved": False, "regression": False,
+                "f2p_failed": None, "p2p_failed": 0}
+    if report is None:
+        return {"status": "harness_error"}  # includes patches that do not apply; see grade.log
+    ts = report["tests_status"]
+    p2p_failed = ts["PASS_TO_PASS"]["failure"]
+    return {
+        "status": "graded",
+        "resolved": report["resolved"],
+        "f2p_passed": len(ts["FAIL_TO_PASS"]["success"]),
+        "f2p_failed": len(ts["FAIL_TO_PASS"]["failure"]),
+        "p2p_passed": len(ts["PASS_TO_PASS"]["success"]),
+        "p2p_failed": len(p2p_failed),
+        "p2p_failed_tests": p2p_failed,
+        "regression": len(p2p_failed) > 0,
+    }
+
+
+def grade_run(rid):
+    d = RUNS / rid
+    meta = read_json(d / "meta.json")
+    patch = (d / "patch_graded.diff").read_text()
+    report = None if not patch.strip() else evaluate(meta["instance_id"], rid, patch)
+    result = summarize(report, patch)
+    (d / "grade.json").write_text(json.dumps(result, indent=2))
+    return result
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--gold", action="store_true")
+    ap.add_argument("--split", choices=["pilot", "main"])
+    ap.add_argument("--remove-images", action="store_true", help="delete each task image when done (saves disk, costs re-downloads)")
+    args = ap.parse_args()
+
+    if args.gold:
+        rows = {json.loads(l)["instance_id"]: json.loads(l) for l in DATASET.read_text().splitlines()}
+        bad = []
+        for t in load_tasks():
+            if args.split and t["split"] != args.split:
+                continue
+            iid = t["instance_id"]
+            eid = f"gold__{iid}"
+            if not (EVAL_LOGS / eid).exists():
+                ensure_image(t["image"])
+            r = summarize(evaluate(iid, eid, rows[iid]["patch"]), rows[iid]["patch"])
+            ok = r.get("resolved") and not r.get("regression")
+            print(f"ok  {iid}" if ok else f"BAD {iid} {r}", flush=True)
+            if not ok:
+                bad.append(iid)
+            if args.remove_images:
+                remove_image(t["image"])
+        print(f"\n{len(bad)} task(s) failed gold validation", *bad, sep="\n  ")
+        return
+
+    for d in sorted(RUNS.iterdir()):
+        meta = read_json(d / "meta.json")
+        if meta and meta.get("status") == "done" and not (d / "grade.json").exists():
+            print(d.name, grade_run(d.name))
+
+
+if __name__ == "__main__":
+    main()

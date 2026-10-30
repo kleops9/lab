@@ -1,0 +1,25 @@
+# Experiment configuration. Freeze this file (and record its hash) before the main run.
+
+[agent]
+claude_bin = "claude-code"        # snap install exposes Claude Code under this name
+model = "sonnet"                  # replace with the exact model ID printed by the pilot, then never change
+max_turns_default = 60            # A, B, C
+max_turns_matched = 0             # A′; set to B's mean turns after the pilot (0 = not yet set)
+
+[design]
+seed = 20261030
+conditions = ["A", "A_prime", "B", "C"]
+runs_per_cell = 3
+main_tasks = 40                   # tests-removed level, all conditions
+present_tasks = 20                # tests-present level, conditions A and B only (subset of main)
+pilot_tasks = 5                   # held out of main; removed level, 2 runs per cell
+pilot_runs_per_cell = 2
+max_repos = 3                     # one version (one environment image) per repo
+exclude_repos = ["matplotlib/matplotlib"]  # very large images
+
+[paths]
+work = "work"                     # per-run workspaces; must stay under $HOME (snap Docker)
+runs = "runs"                     # run logs, patches, agent JSON output
+
+[disk]
+min_free_gb = 15                  # run script stops below this
