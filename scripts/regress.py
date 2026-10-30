@@ -33,23 +33,35 @@ SUITES = {
 }
 
 
+XARRAY_CORE = [f"xarray/tests/test_{m}.py" for m in (
+    "dataset", "dataarray", "variable", "merge", "combine", "concat", "computation", "indexing", "groupby")]
+
+
 def targets(task):
     """What the suite covers for this task."""
     repo = task["repo"]
     if repo == "django/django":
         return ""  # the whole Django test suite
     if repo == "pydata/xarray":
-        return "xarray/tests"
-    # scikit-learn: the test directories of every subpackage the gold patch or the removed tests
-    # touch (the full sklearn suite is too slow to run per agent run)
-    dirs = set()
+        # the full xarray suite takes ~8 min; the core files take ~1 min and cover the data model
+        files = set(XARRAY_CORE) | {f for f in task["removed_test_files"] if f.startswith("xarray/tests/")}
+        return " ".join(sorted(files))
+    # scikit-learn: every subpackage the gold patch or the removed tests touch, with all test
+    # directories below it (the full sklearn suite is too slow to run per agent run). Top-level
+    # modules (sklearn/x.py) use their own test files, not all of sklearn/tests (test_common is slow).
+    out = set()
     for f in task["src_files"] + task["removed_test_files"]:
         parts = f.split("/")
         if parts[0] != "sklearn":
             continue
-        pkg = parts[:2] if len(parts) > 2 and parts[1] != "tests" else parts[:1]
-        dirs.add("/".join(pkg) + "/tests")
-    return " ".join(sorted(dirs))
+        if len(parts) > 2 and parts[1] != "tests":
+            out.add("/".join(parts[:2]))
+        elif parts[1] == "tests":
+            out.add(f)
+        else:
+            stem = parts[1].removesuffix(".py")
+            out.add(f"sklearn/tests/test_{stem}.py")
+    return " ".join(sorted(out))
 
 
 def run_suite(task, patch, label):
