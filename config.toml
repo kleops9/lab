@@ -1,8 +1,8 @@
 # Experiment configuration. Freeze this file (and record its hash) before the main run.
 
 [agent]
-claude_bin = "claude-code"        # snap install exposes Claude Code under this name
-model = "sonnet"                  # replace with the exact model ID printed by the pilot, then never change
+claude_bin = "~/.local/bin/claude"  # official build; the claude-code snap is unofficial and cannot run ./t
+model = "claude-sonnet-5-5"         # exact ID reported by the first pilot run; never change
 max_turns_default = 60            # A, B, C
 max_turns_matched = 0             # A′; set to B's mean turns after the pilot (0 = not yet set)
 

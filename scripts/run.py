@@ -12,11 +12,13 @@ Usage:
 import argparse
 import hashlib
 import json
+import os
 import re
 import shutil
 import statistics
 import subprocess
 import sys
+import threading
 import time
 from collections import Counter
 from pathlib import Path
@@ -28,7 +30,8 @@ from grade import grade_run
 AGENT = CFG["agent"]
 AGENT_TIMEOUT_S = 45 * 60
 UID = "1000:1000"
-OURS = ("tests_characterization/", "SPEC.md", "t")
+OURS = ("SPEC.md", "t")
+CHAR_TEST = re.compile(r"(^|/)test_characterization[^/]*\.py$")
 TEST_PATH = re.compile(r"(^|/)(tests?|testing)/|(^|/)test_[^/]*$|_tests?\.py$")
 
 T_SCRIPT = """#!/bin/sh
@@ -106,11 +109,15 @@ def agent_settings():
     # Deny reads of anything that holds gold patches, other runs, or personal data.
     deny = [f"Read(/{home}/Documents/**)", f"Read(/{home}/.cache/**)", f"Read(/{home}/.claude/**)",
             f"Read(/{ROOT}/**)", "WebFetch", "WebSearch"]
+    # Read-only shell commands are allowed by default even in dontAsk mode and are not covered by
+    # Read rules; block them on the host so file access goes through Read/Glob/Grep or ./t.
+    deny += [f"Bash({c}:*)" for c in ("cat", "ls", "grep", "rg", "find", "head", "tail", "less",
+                                      "more", "sed", "awk", "tree", "file", "stat", "wc", "cd", "git")]
     return json.dumps({"permissions": {"deny": deny}})
 
 
 def run_agent(run, ws, prompt, out_dir):
-    cmd = [AGENT["claude_bin"], "-p",
+    cmd = [check_claude_bin(), "-p",
            "--model", AGENT["model"],
            "--max-turns", str(max_turns_for(run)),
            "--output-format", "stream-json", "--verbose",
@@ -119,17 +126,40 @@ def run_agent(run, ws, prompt, out_dir):
            "--strict-mcp-config",
            "--no-session-persistence",
            "--settings", agent_settings(),
+           "--tools", "Read", "Edit", "Write", "Glob", "Grep", "Bash",
            "--allowedTools", "Read", "Edit", "Write", "Glob", "Grep", "Bash(./t:*)", "Bash(./t *)",
            "--disallowedTools", "WebFetch", "WebSearch", "Agent", "Task", "NotebookEdit"]
+    env = {**os.environ, "DISABLE_AUTOUPDATER": "1"}  # the CLI version must not change mid-study
     t0 = time.time()
+    # Read stdout through a pipe and write it ourselves (streamed, so the transcript fills live).
+    proc = subprocess.Popen(cmd, cwd=ws, env=env, text=True, stdin=subprocess.PIPE,
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    err = []
+    threading.Thread(target=lambda: err.append(proc.stderr.read()), daemon=True).start()
+    timer = threading.Timer(AGENT_TIMEOUT_S, proc.kill)
+    timer.start()
+    proc.stdin.write(prompt)
+    proc.stdin.close()
     with open(out_dir / "transcript.jsonl", "w") as out:
-        try:
-            proc = subprocess.run(cmd, cwd=ws, input=prompt, text=True, stdout=out,
-                                  stderr=subprocess.PIPE, timeout=AGENT_TIMEOUT_S)
-            stderr, rc = proc.stderr, proc.returncode
-        except subprocess.TimeoutExpired:
-            stderr, rc = "wall-clock timeout", -1
+        for line in proc.stdout:
+            out.write(line)
+            out.flush()
+    rc = proc.wait()
+    timed_out = not timer.is_alive()
+    timer.cancel()
+    stderr = ("wall-clock timeout\n" if timed_out else "") + "".join(err)
     return rc, stderr, time.time() - t0
+
+
+def check_claude_bin():
+    path = shutil.which(os.path.expanduser(AGENT["claude_bin"]))
+    if not path:
+        sys.exit(f"{AGENT['claude_bin']} not found")
+    real = os.path.realpath(path)
+    if path.startswith("/snap/") or real.startswith("/snap/") or real == "/usr/bin/snap":
+        sys.exit(f"{path} is a strictly confined snap: it cannot write its output to files or run "
+                 "docker for ./t. Install the official Claude Code build and set agent.claude_bin.")
+    return path
 
 
 def parse_transcript(path):
@@ -173,17 +203,39 @@ def extract_patches(ws, out_dir):
     sh(*git, "add", "-A")
     full = sh(*git, "diff", "--cached", "--no-color").stdout
     changed = sh(*git, "diff", "--cached", "--name-only").stdout.split()
-    src = [f for f in changed if not f.startswith(OURS) and not TEST_PATH.search(f)]
+    src = [f for f in changed if f not in OURS and not TEST_PATH.search(f)]
     graded = sh(*git, "diff", "--cached", "--no-color", "--", *src).stdout if src else ""
     (out_dir / "patch_full.diff").write_text(full)
     (out_dir / "patch_graded.diff").write_text(graded)
     if (ws / "SPEC.md").exists():
         shutil.copy(ws / "SPEC.md", out_dir / "SPEC.md")
-    chars = ws / "tests_characterization"
-    if chars.exists():
-        shutil.copytree(chars, out_dir / "tests_characterization", dirs_exist_ok=True)
-    return {"files_changed": changed, "src_files_graded": src,
-            "char_test_files": sorted(str(p.relative_to(ws)) for p in chars.rglob("*.py")) if chars.exists() else []}
+    chars = [f for f in changed if CHAR_TEST.search(f) and (ws / f).exists()]
+    for f in chars:
+        dest = out_dir / "characterization" / f
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(ws / f, dest)
+    return {"files_changed": changed, "src_files_graded": src, "char_test_files": chars}
+
+
+def audit_paths(path, ws):
+    """Tool inputs that mention a path outside this run's workspace (possible leakage)."""
+    hits = []
+    for line in path.read_text().splitlines():
+        try:
+            ev = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if ev.get("type") != "assistant":
+            continue
+        for block in ev.get("message", {}).get("content", []):
+            if block.get("type") != "tool_use":
+                continue
+            text = json.dumps(block.get("input", {}))
+            for m in re.finditer(r"(~/|\.\./|/home/[^\s\"']*|/root\b|/tmp/[^\s\"']*)", text):
+                p = m.group(0)
+                if not (p.startswith(str(ws)) or p.startswith("/tmp/")):  # container /tmp is HOME
+                    hits.append(f"{block['name']}: {p}")
+    return sorted(set(hits))
 
 
 # ---------------------------------------------------------------- main loop
@@ -208,8 +260,8 @@ def do_run(run, rows):
     (out_dir / "prompt.md").write_text(prompt)
     meta = {"id": run["id"], "instance_id": run["task"]["instance_id"], "repo": run["task"]["repo"],
             "split": run["task"]["split"], "level": run["level"], "condition": run["condition"],
-            "rep": run["rep"], "max_turns": max_turns_for(run), "claude_bin": AGENT["claude_bin"],
-            "claude_version": sh(AGENT["claude_bin"], "--version", check=False).stdout.strip(),
+            "rep": run["rep"], "max_turns": max_turns_for(run), "claude_bin": check_claude_bin(),
+            "claude_version": sh(check_claude_bin(), "--version", check=False).stdout.strip(),
             "started": time.strftime("%Y-%m-%dT%H:%M:%S")}
     container = None
     try:
@@ -219,7 +271,8 @@ def do_run(run, rows):
         init, result, tools = parse_transcript(out_dir / "transcript.jsonl")
         status = classify(rc, stderr, result)
         meta.update(status=status, returncode=rc, wall_s=round(wall), stderr_tail=(stderr or "")[-2000:],
-                    model=init.get("model"), tool_uses=dict(tools))
+                    model=init.get("model"), tools_available=init.get("tools"), tool_uses=dict(tools),
+                    outside_paths=audit_paths(out_dir / "transcript.jsonl", ws))
         if result:
             meta.update(subtype=result.get("subtype"), num_turns=result.get("num_turns"),
                         duration_ms=result.get("duration_ms"), usage=result.get("usage"),
@@ -266,6 +319,7 @@ def main():
         print(f"{len(runs)} runs, {sum(is_done(r['id']) for r in runs)} done")
         return
 
+    check_claude_bin()
     rows = load_dataset_rows()
     ran = 0
     by_task = {}
@@ -290,6 +344,8 @@ def main():
                 g = grade_run(r["id"])
                 line += f"  resolved={g.get('resolved')} regression={g.get('regression')} ({g['status']})"
             print(line, flush=True)
+            if meta.get("outside_paths"):
+                print(f"  WARNING: agent referenced paths outside its workspace: {meta['outside_paths']}")
             if meta["status"] == "limited":
                 sys.exit("Claude usage limit reached. Run the same command again after it resets.")
             if meta["status"] in ("crashed", "env_error"):
