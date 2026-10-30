@@ -18,6 +18,7 @@ import shutil
 import statistics
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from collections import Counter
@@ -34,10 +35,13 @@ OURS = ("SPEC.md", "t")
 CHAR_TEST = re.compile(r"(^|/)test_characterization[^/]*\.py$")
 TEST_PATH = re.compile(r"(^|/)(tests?|testing)/|(^|/)test_[^/]*$|_tests?\.py$")
 
-T_SCRIPT = """#!/bin/sh
+T_SCRIPT = """#!/bin/bash
 # Runs a command inside this task's container, in the project environment.
-exec timeout 900 docker exec -u {uid} -e HOME=/tmp -w /testbed {container} \\
-  bash -c 'source /opt/miniconda3/bin/activate testbed && exec "$@"' _ "$@"
+# Output goes through pipes: snap Docker cannot write to a caller's file descriptors that point
+# outside its confinement (Claude Code captures command output in files under /tmp).
+set -o pipefail
+timeout 900 docker exec -u {uid} -e HOME=/tmp -w /testbed {container} \\
+  bash -c 'source /opt/miniconda3/bin/activate testbed && exec "$@"' _ "$@" 2> >(cat >&2) | cat
 """
 
 
@@ -74,9 +78,14 @@ def start_container(run, ws):
     t = ws / "t"
     t.write_text(T_SCRIPT.format(uid=UID, container=name))
     t.chmod(0o755)
-    smoke = subprocess.run(["./t", "python", "-c", "print('ok')"], cwd=ws, text=True, capture_output=True)
-    if smoke.stdout.strip() != "ok":
-        raise RuntimeError(f"container smoke test failed: {smoke.stderr[-500:]}")
+    # Claude Code's Bash tool captures output in a file under /tmp, so test ./t the same way.
+    with tempfile.TemporaryFile("w+", dir="/tmp") as out:
+        rc = subprocess.run(["./t", "python", "-c", "print('ok')"], cwd=ws, stdout=out,
+                            stderr=subprocess.STDOUT).returncode
+        out.seek(0)
+        text = out.read()
+    if rc != 0 or text.strip() != "ok":
+        raise RuntimeError(f"container smoke test failed (rc={rc}): {text[-500:]}")
     return name
 
 
