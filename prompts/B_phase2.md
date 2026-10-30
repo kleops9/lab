@@ -1,0 +1,1 @@
+Phase 2: make the change needed to resolve the issue. Then run your characterization tests again. A failure is either an intended behaviour change required by the issue (update that test and say why in a comment) or a regression (fix your change). Do not delete tests to make them pass. When you are done, stop.

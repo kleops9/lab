@@ -8,8 +8,10 @@ Usage:
 import argparse
 import json
 import sys
+import time
 
 from common import ROOT, RUNS, ensure_image, load_tasks, read_json, remove_image, sh
+from regress import baseline, regressions
 
 DATASET = ROOT / "tasks" / "dataset.jsonl"
 EVAL_LOGS = ROOT / "logs" / "run_evaluation"
@@ -50,22 +52,61 @@ def summarize(report, patch):
     }
 
 
+def task_of(instance_id):
+    return next(t for t in load_tasks() if t["instance_id"] == instance_id)
+
+
 def grade_run(rid):
     d = RUNS / rid
     meta = read_json(d / "meta.json")
     patch = (d / "patch_graded.diff").read_text()
     report = None if not patch.strip() else evaluate(meta["instance_id"], rid, patch)
     result = summarize(report, patch)
+    result.update(regressions(task_of(meta["instance_id"]), patch, rid))
     (d / "grade.json").write_text(json.dumps(result, indent=2))
     return result
+
+
+def add_ext(rid):
+    """Add the extended-regression outcome to a run graded before it existed."""
+    d = RUNS / rid
+    g = read_json(d / "grade.json")
+    if g is None or "ext_status" in g:
+        return None
+    meta = read_json(d / "meta.json")
+    g.update(regressions(task_of(meta["instance_id"]), (d / "patch_graded.diff").read_text(), rid))
+    (d / "grade.json").write_text(json.dumps(g, indent=2))
+    return g
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--gold", action="store_true")
     ap.add_argument("--split", choices=["pilot", "main"])
+    ap.add_argument("--baselines", action="store_true", help="build the extended-suite baseline for every task")
+    ap.add_argument("--regrade-ext", action="store_true", help="add extended-regression results to graded runs")
     ap.add_argument("--remove-images", action="store_true", help="delete each task image when done (saves disk, costs re-downloads)")
     args = ap.parse_args()
+
+    if args.baselines:
+        for t in load_tasks():
+            if args.split and t["split"] != args.split:
+                continue
+            ensure_image(t["image"])
+            t0 = time.time()
+            b = baseline(t)
+            print(f"{t['instance_id']}: {b['n_stable']} stable of {b['n_tests_base']} tests, "
+                  f"{len(b['flaky'])} flaky, {len(b['changed_by_gold'])} changed by gold "
+                  f"({time.time() - t0:.0f}s)", flush=True)
+        return
+
+    if args.regrade_ext:
+        for d in sorted(RUNS.iterdir()):
+            g = add_ext(d.name) if (d / "meta.json").exists() else None
+            if g:
+                print(d.name, g.get("ext_status"), "regression" if g.get("ext_regression") else "ok",
+                      g.get("ext_failed", [])[:5], flush=True)
+        return
 
     if args.gold:
         rows = {json.loads(l)["instance_id"]: json.loads(l) for l in DATASET.read_text().splitlines()}

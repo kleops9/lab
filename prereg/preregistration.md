@@ -33,22 +33,40 @@ Does asking an AI coding agent to write characterization tests before changing c
   - *Removed*: test files modified by the task's reference test patch are deleted from the agent's working copy.
   - *Present*: the repository's tests are left as they are.
   - All 40 tasks are run at *removed*. A random 20 of them are also run at *present*, under conditions A and B only.
-- **Conditions.** A, A′, B and C, defined by the prompts in `prompts/`. A′ runs with a turn limit equal to B's mean turns in the pilot.
+- **Conditions.** Defined by the prompts in `prompts/`. Every run shares one Claude Code session and a total budget of 60 turns, except A′.
+  - **A:** one call that fixes the issue.
+  - **A′:** one call that explores and verifies thoroughly, with a turn limit equal to B's mean total turns in the pilot.
+  - **B:** two phases with a harness gate between them.
+    - *Phase 1:* the agent writes characterization tests only, with no source edits.
+    - *Gate:* the harness undoes any phase-1 changes other than `test_characterization*` files, then runs those tests on the unchanged code. If none exist or any fail, the agent gets the failure output once and a chance to fix the tests.
+    - *Phase 2:* the agent makes the change and reruns its characterization tests.
+  - **C:** like B, but phase 1 also writes `SPEC.md`, and phase 2 checks the spec's acceptance criteria.
 - **Repeats.** 3 runs per cell, about 600 runs in total.
 - **Agent.** Claude Code at one fixed version, with one fixed model, run in headless mode. Tool permissions allow file reads and edits in the workspace and `./t` (commands run inside the task container) only.
 - **Run order.** Grouped by environment image for disk reasons. Within an image, the order of conditions and repeats is randomized with the fixed seed.
 
 ## 4. Outcomes
 The agent never sees the evaluation tests.
-- **What gets graded.** Only the agent's changes to non-test source files. `SPEC.md`, `tests_characterization/` and edits to test files are kept for analysis but left out of the graded patch.
-- **Scope of the hidden tests.** SWE-bench runs only the test files touched by the task's reference test patch. At the *removed* level these are the same files that were deleted from the agent's copy. So "regression" means breaking the touched module's own tests, and a regression elsewhere in the code base can't be seen.
+- **What gets graded.** Only the agent's changes to non-test source files. `SPEC.md`, `test_characterization*` files and edits to test files are kept for analysis but left out of the graded patch.
 
-- **Task success** (primary, for H3): all FAIL_TO_PASS tests pass.
-- **Regression** (primary, for H1 and H2): at least one hidden PASS_TO_PASS test fails. The number of failing tests is a secondary outcome.
-- **Protocol fidelity** (B and C only). After each run, the agent's `test_characterization*` files are run against the final code and against the original source. A run follows the method if its characterization tests exist and pass on the original code.
-  - The fidelity rate is reported per condition.
-  - The confirmatory analysis counts every run in its assigned condition, whether or not it followed the method.
-  - An exploratory analysis repeats the comparison using only the B and C runs that followed it.
+- **Task success** (primary, for H3): all of SWE-bench's FAIL_TO_PASS tests pass.
+- **Regression** (primary, for H1 and H2): measured with a broader hidden suite (`scripts/regress.py`), fixed per repository:
+
+  | Repository | Suite |
+  |---|---|
+  | django | the whole Django test suite |
+  | xarray | `xarray/tests` |
+  | scikit-learn | the `tests/` directory of every subpackage touched by the gold patch or by the removed test files |
+
+  - **Baseline per task:** the suite runs twice on the original code and once with the gold patch. *Stable tests* are those that pass in all three runs, which excludes flaky tests and tests the real fix intentionally changes.
+  - **A regression:** a stable test that fails with the agent's patch, and fails again when the suite is rerun.
+  - **Secondary outcome:** the number of regressed tests.
+- **SWE-bench PASS_TO_PASS regression** (secondary): at least one hidden PASS_TO_PASS test fails. This only covers the test files in the task's reference test patch, so breakage elsewhere in the module goes unseen. The pilot found none.
+- **Protocol fidelity** (B and C only).
+  - **Recorded:** whether the gate passed on the first try and after the retry, which phase-1 files the harness reverted, and whether the agent's characterization tests pass on the final code and on the original source.
+  - **Fidelity rate:** the share of runs whose characterization tests exist and pass on the original code, reported per condition.
+  - **Confirmatory analysis:** counts every run in its assigned condition, whether or not it followed the method.
+  - **Exploratory analysis:** repeats the comparison using only the B and C runs that followed it.
 - **Turn limit.** A run that hits the turn limit is graded on whatever it changed. The share of runs that hit the limit is reported per condition.
 - **Secondary.**
   - Lines changed and files touched in source code.
@@ -67,7 +85,7 @@ The agent never sees the evaluation tests.
 - **Contamination.** All SWE-bench Verified tasks were created before the model's training cutoff. The reference fixes may therefore be in the training data. This is reported as a limitation. If budget allows, a later replication will use tasks created after the cutoff.
 
 ## 6. Blind review
-- **Packets.** Patches get random IDs and are stripped of `SPEC.md`, characterization tests and any other clue to their condition.
+- **Packets.** Patches get random IDs and are stripped of `SPEC.md`, `test_characterization*` files and any other clue to their condition.
 - **Sample.** A stratified random sample of 80 patches, 20 per condition, drawn from runs where the task succeeded.
 - **Rubric.** Each patch is scored 1–5 for correctness of intent, minimality, readability, and consistency with the surrounding code.
 - **Reviewers.**
@@ -82,4 +100,14 @@ The agent never sees the evaluation tests.
   - The A′ turn limit.
   - Usage per run, which gives the main-run schedule.
   - Final sample size: if the observed variance means the main design can't detect a 15-point difference in regression rate with 80% power, the task count is increased within the usage budget.
-- **What it does not change.** Hypotheses and outcome definitions stay as written above.
+- **What it does not change.** Hypotheses stay as written above.
+
+### Pilot history (deviations from the first draft)
+- **Pilot 1** (2026-10-30, 40 runs) followed the first draft's design.
+  - **Results:** the same 8/10 tasks were resolved in every condition, with 0 SWE-bench regressions in 40 runs.
+  - **Fidelity:** only 7 of 20 B and C runs wrote tests that pass on the original code. The rest wrote tests for the new behaviour.
+- **Changes made because of pilot 1,** before any main-run data:
+  - The primary regression outcome moved to the broader suite above.
+  - B and C became the two-phase, harness-gated protocol above.
+- **Pilot 2** reruns B and C on the same 5 pilot tasks under the new protocol. Pilot 1's A and A′ runs are kept and graded again with the broader suite. The A′ turn limit comes from pilot 2's B runs.
+- Pilot 1's B and C runs are archived in `runs_pilot1/` and are not analysed.

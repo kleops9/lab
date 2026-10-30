@@ -21,6 +21,7 @@ import sys
 import tempfile
 import threading
 import time
+import uuid
 from collections import Counter
 from pathlib import Path
 
@@ -125,15 +126,18 @@ def agent_settings():
     return json.dumps({"permissions": {"deny": deny}})
 
 
-def run_agent(run, ws, prompt, out_dir):
+def run_agent(ws, prompt, out_dir, phase, max_turns, session, resume):
+    """One Claude Code call. Calls of a run share one session, so later phases keep the context.
+    Each call's events are appended to transcript.jsonl after a lab_phase marker line."""
     cmd = [check_claude_bin(), "-p",
            "--model", AGENT["model"],
-           "--max-turns", str(max_turns_for(run)),
+           "--max-turns", str(max_turns),
            "--output-format", "stream-json", "--verbose",
            "--permission-mode", "dontAsk",
            "--setting-sources", "project",
            "--strict-mcp-config",
-           "--no-session-persistence",
+           "--disable-slash-commands",
+           *(["--resume", session] if resume else ["--session-id", session]),
            "--settings", agent_settings(),
            "--tools", "Read", "Edit", "Write", "Glob", "Grep", "Bash",
            "--allowedTools", "Read", "Edit", "Write", "Glob", "Grep", "Bash(./t:*)", "Bash(./t *)",
@@ -149,15 +153,30 @@ def run_agent(run, ws, prompt, out_dir):
     timer.start()
     proc.stdin.write(prompt)
     proc.stdin.close()
-    with open(out_dir / "transcript.jsonl", "w") as out:
+    lines = []
+    with open(out_dir / "transcript.jsonl", "a") as out:
+        out.write(json.dumps({"type": "lab_phase", "phase": phase, "max_turns": max_turns}) + "\n")
         for line in proc.stdout:
             out.write(line)
             out.flush()
+            lines.append(line)
     rc = proc.wait()
     timed_out = not timer.is_alive()
     timer.cancel()
     stderr = ("wall-clock timeout\n" if timed_out else "") + "".join(err)
-    return rc, stderr, time.time() - t0
+    init, result, tools = parse_lines(lines)
+    return {"phase": phase, "status": classify(rc, stderr, result), "returncode": rc,
+            "wall_s": round(time.time() - t0), "stderr": stderr, "init": init, "result": result,
+            "tools": tools}
+
+
+def turns(call):
+    return (call["result"] or {}).get("num_turns") or 0
+
+
+def forget_session(session):
+    for p in (Path.home() / ".claude" / "projects").glob(f"*/{session}.jsonl"):
+        p.unlink(missing_ok=True)
 
 
 def check_claude_bin():
@@ -171,9 +190,9 @@ def check_claude_bin():
     return path
 
 
-def parse_transcript(path):
+def parse_lines(lines):
     init, result, tool_uses = {}, None, Counter()
-    for line in path.read_text().splitlines():
+    for line in lines:
         try:
             ev = json.loads(line)
         except json.JSONDecodeError:
@@ -224,6 +243,36 @@ def extract_patches(ws, out_dir):
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(ws / f, dest)
     return {"files_changed": changed, "src_files_graded": src, "char_test_files": chars}
+
+
+def changed_files(ws):
+    sh("git", "-C", str(ws), "add", "-A")
+    return sh("git", "-C", str(ws), "diff", "--cached", "--name-only").stdout.split()
+
+
+def revert_non_test_edits(ws):
+    """Phase 1 may only add characterization tests and SPEC.md; undo anything else."""
+    reverted = []
+    for f in changed_files(ws):
+        if CHAR_TEST.search(f) or f == "SPEC.md":
+            continue
+        if sh("git", "-C", str(ws), "cat-file", "-e", f"HEAD:{f}", check=False).returncode == 0:
+            sh("git", "-C", str(ws), "checkout", "HEAD", "--", f)
+        else:
+            sh("git", "-C", str(ws), "rm", "-q", "-f", "--cached", "--ignore-unmatch", f)
+            (ws / f).unlink(missing_ok=True)
+        reverted.append(f)
+    return reverted
+
+
+def gate(run, ws):
+    """Do the characterization tests written so far pass on the (still unchanged) code?"""
+    chars = [f for f in changed_files(ws) if CHAR_TEST.search(f) and (ws / f).exists()]
+    if not chars:
+        return False, "No test_characterization*.py files were found."
+    p = subprocess.run(["./t", *char_test_cmd(run["task"]["repo"], chars)], cwd=ws, text=True,
+                       capture_output=True)
+    return p.returncode == 0, (p.stdout + p.stderr)[-3000:]
 
 
 def char_test_cmd(repo, files):
@@ -313,19 +362,60 @@ def do_run(run, rows):
             "claude_version": sh(check_claude_bin(), "--version", check=False).stdout.strip(),
             "started": time.strftime("%Y-%m-%dT%H:%M:%S")}
     container = None
+    session = str(uuid.uuid4())
     try:
         make_workspace(run, ws)
         container = start_container(run, ws)
-        rc, stderr, wall = run_agent(run, ws, prompt, out_dir)
-        init, result, tools = parse_transcript(out_dir / "transcript.jsonl")
-        status = classify(rc, stderr, result)
-        meta.update(status=status, returncode=rc, wall_s=round(wall), stderr_tail=(stderr or "")[-2000:],
+        (out_dir / "transcript.jsonl").write_text("")
+        calls = []
+        budget = meta["max_turns"]
+
+        def call(text, phase):
+            """Run one phase; True if the run can go on to another phase."""
+            left = budget - sum(turns(c) for c in calls)
+            c = run_agent(ws, text, out_dir, phase, left, session, resume=bool(calls))
+            calls.append(c)
+            return c["status"] == "done" and left - turns(c) > 0
+
+        if run["condition"] in ("B", "C"):
+            # Harness-enforced characterization: phase 1 writes tests only, the harness checks
+            # they pass on the unchanged code (one retry with the failure output), then phase 2.
+            if call(prompt, "phase1"):
+                reverted = revert_non_test_edits(ws)
+                ok, check = gate(run, ws)
+                meta["gate_pass_first"] = ok
+                go_on = True
+                if not ok:
+                    retry = (ROOT / "prompts" / "gate_retry.md").read_text().replace("{check}", check)
+                    go_on = call(retry, "phase1_retry")
+                    reverted += revert_non_test_edits(ws)
+                    meta["gate_pass_after_retry"] = gate(run, ws)[0] if calls[-1]["status"] == "done" else None
+                meta["phase1_reverted"] = reverted
+                if go_on:
+                    call((ROOT / "prompts" / f"{run['condition']}_phase2.md").read_text(), "phase2")
+        else:
+            call(prompt, "single")
+
+        bad = [c["status"] for c in calls if c["status"] != "done"]
+        status = bad[0] if bad else "done"
+        tools = sum((c["tools"] for c in calls), Counter())
+        usage = Counter()
+        for c in calls:
+            for k, v in ((c["result"] or {}).get("usage") or {}).items():
+                if isinstance(v, (int, float)):
+                    usage[k] += v
+        init = calls[0]["init"]
+        meta.update(status=status, returncode=calls[-1]["returncode"],
+                    wall_s=sum(c["wall_s"] for c in calls),
+                    stderr_tail=next((c["stderr"] for c in reversed(calls) if c["stderr"]), "")[-2000:],
                     model=init.get("model"), tools_available=init.get("tools"), tool_uses=dict(tools),
-                    outside_paths=audit_paths(out_dir / "transcript.jsonl", ws))
-        if result:
-            meta.update(subtype=result.get("subtype"), num_turns=result.get("num_turns"),
-                        duration_ms=result.get("duration_ms"), usage=result.get("usage"),
-                        notional_cost_usd=result.get("total_cost_usd"))
+                    outside_paths=audit_paths(out_dir / "transcript.jsonl", ws),
+                    num_turns=sum(turns(c) for c in calls), usage=dict(usage),
+                    subtype=(calls[-1]["result"] or {}).get("subtype"),
+                    notional_cost_usd=sum((c["result"] or {}).get("total_cost_usd") or 0 for c in calls),
+                    phases=[{"phase": c["phase"], "status": c["status"], "num_turns": turns(c),
+                             "subtype": (c["result"] or {}).get("subtype"), "wall_s": c["wall_s"]}
+                            for c in calls])
         if status == "done":
             patches = extract_patches(ws, out_dir)
             meta.update(patches)
@@ -335,6 +425,7 @@ def do_run(run, rows):
     finally:
         if container:
             sh("docker", "rm", "-f", container, check=False)
+        forget_session(session)
         shutil.rmtree(ws, ignore_errors=True)
         (out_dir / "meta.json").write_text(json.dumps(meta, indent=2))
     return meta
