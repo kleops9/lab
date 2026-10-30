@@ -1,6 +1,7 @@
 """Shared paths, config and task loading."""
 
 import json
+import os
 import random
 import shutil
 import subprocess
@@ -9,7 +10,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CFG = tomllib.loads((ROOT / "config.toml").read_text())
-RUNS = ROOT / CFG["paths"]["runs"]
+TASK_SET = os.environ.get("TASK_SET") or CFG["design"]["task_set"]
+if TASK_SET not in CFG["sets"]:
+    raise SystemExit(f"unknown task set {TASK_SET!r}; choose from {sorted(CFG['sets'])}")
+SET = CFG["sets"][TASK_SET]
+TASKS = ROOT / "tasks" / TASK_SET  # selected.jsonl, dataset.jsonl (gold patches), baselines/
+RUNS = ROOT / SET["runs"]
 # Workspaces live outside the lab folder so the agent cannot reach gold patches in tasks/ or
 # other runs' logs; they must be under $HOME (not hidden) because Docker is a snap.
 WORK = Path.home() / "chartests-work"
@@ -20,11 +26,11 @@ def sh(*cmd, check=True, **kw):
 
 
 def load_tasks():
-    return [json.loads(l) for l in (ROOT / "tasks" / "selected.jsonl").read_text().splitlines()]
+    return [json.loads(l) for l in (TASKS / "selected.jsonl").read_text().splitlines()]
 
 
 def load_dataset_rows():
-    rows = [json.loads(l) for l in (ROOT / "tasks" / "dataset.jsonl").read_text().splitlines()]
+    rows = [json.loads(l) for l in (TASKS / "dataset.jsonl").read_text().splitlines()]
     return {r["instance_id"]: r for r in rows}
 
 
@@ -37,9 +43,11 @@ def plan(split):
 
     Tasks run one after another (so each image is pulled once and removed after). Within a
     task, the order of conditions and repeats is shuffled with a seed derived from the task.
-    A′ runs go last because their turn limit may depend on B's turns.
+    A′ runs go last because their turn limit may depend on B's turns. A task set's pilot can
+    use a subset of the conditions (pilot_conditions).
     """
     d = CFG["design"]
+    removed_conds = SET.get("pilot_conditions", d["conditions"]) if split == "pilot" else d["conditions"]
     runs = []
     for task in load_tasks():
         if task["split"] != split:
@@ -47,7 +55,7 @@ def plan(split):
         reps = d["pilot_runs_per_cell"] if split == "pilot" else d["runs_per_cell"]
         cells = []
         for level in task["levels"]:
-            conds = d["conditions"] if level == "removed" else ["A", "B"]
+            conds = removed_conds if level == "removed" else ["A", "B"]
             cells += [(level, c, r) for c in conds for r in range(1, reps + 1)]
         random.Random(f"{d['seed']}:{task['instance_id']}").shuffle(cells)
         cells.sort(key=lambda c: c[1] == "A_prime")  # stable: keeps shuffle otherwise

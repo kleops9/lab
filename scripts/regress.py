@@ -4,7 +4,7 @@ SWE-bench's PASS_TO_PASS only covers the test files in the task's reference test
 change that breaks the module elsewhere goes unseen (the pilot had 0 regressions in 40 runs).
 This module runs a wider, fixed suite per repository against the original tests:
 
-  baseline (once per task, cached in tasks/baselines/):
+  baseline (once per task, cached in tasks/<set>/baselines/):
       original code twice + gold patch once; "stable" = tests that pass in all three,
       so flaky tests and tests the real fix intentionally changes are excluded.
   per run:
@@ -19,9 +19,9 @@ import subprocess
 from swebench.harness.constants import TestStatus
 from swebench.harness.log_parsers import PARSER_REGISTRY
 
-from common import ROOT, RUNS, load_dataset_rows, sh
+from common import RUNS, TASKS, load_dataset_rows, sh
 
-BASELINES = ROOT / "tasks" / "baselines"
+BASELINES = TASKS / "baselines"
 SUITE_TIMEOUT_S = 30 * 60
 PASSED = TestStatus.PASSED.value
 

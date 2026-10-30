@@ -16,7 +16,7 @@ Does asking an AI coding agent to write characterization tests before changing c
   - Blind review scores.
 
 ## 3. Design
-- **Tasks.** 40 main tasks and 5 pilot tasks from SWE-bench Verified, picked by `scripts/select_tasks.py` with the eligibility rules and seed in that script and in `config.toml`. There is one version per repository:
+- **Tasks.** 40 main tasks and 5 pilot tasks from SWE-bench Verified, picked by `scripts/select_simple_tasks.py` with the eligibility rules and seed in that script and in `config.toml`. There is one version per repository:
 
   | Repository | Pilot | Main | Also run at *present* |
   |---|---|---|---|
@@ -113,3 +113,5 @@ The agent never sees the evaluation tests.
   - B and C became the two-phase, harness-gated protocol above.
 - **Pilot 2** reruns B and C on the same 5 pilot tasks under the new protocol. Pilot 1's A and A′ runs are kept and graded again with the broader suite. The A′ turn limit comes from pilot 2's B runs.
 - Pilot 1's B and C runs are archived in `runs_pilot1/` and are not analysed.
+- **Pilot 2 result** (2026-10-30): every B and C run passed the gate on the first try. But across all 40 runs, no condition caused a single regression on either measure, and each task got the same result in every condition. On tasks this small, H1 and H2 cannot be tested. See `results/pilot_findings.md`.
+- **Complex task set** (under evaluation): `scripts/select_complex_tasks.py` selects 37 larger Django tasks, of which 10 form a probe run with condition A only. If plain coding causes regressions on them, the main study moves to this set and §3 is rewritten for it before freezing. If not, the study is reframed around cost and success.

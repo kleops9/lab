@@ -10,10 +10,10 @@ import json
 import sys
 import time
 
-from common import ROOT, RUNS, ensure_image, load_tasks, read_json, remove_image, sh
+from common import ROOT, RUNS, TASKS, ensure_image, load_tasks, read_json, remove_image, sh
 from regress import baseline, regressions
 
-DATASET = ROOT / "tasks" / "dataset.jsonl"
+DATASET = TASKS / "dataset.jsonl"
 EVAL_LOGS = ROOT / "logs" / "run_evaluation"
 
 

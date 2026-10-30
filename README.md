@@ -7,9 +7,12 @@ This experiment tests whether asking an AI coding agent to write characterizatio
 |---|---|
 | `config.toml` | All experiment settings. Freeze before the main run. |
 | `prompts/` | `base.md` plus one method block per condition (A, A′, B, C). |
-| `tasks/selected.jsonl` | Chosen tasks, written by `scripts/select_tasks.py`. |
-| `tasks/dataset.jsonl` | Frozen SWE-bench rows. **Contains gold patches; the agent is denied access.** |
-| `runs/<run-id>/` | Per run: prompt, transcript, `meta.json`, patches, `grade.json`. |
+| `tasks/<set>/selected.jsonl` | Chosen tasks for a task set, written by `scripts/select_<set>_tasks.py`. |
+| `tasks/<set>/dataset.jsonl` | Frozen SWE-bench rows. **Contains gold patches; the agent is denied access.** |
+| `tasks/<set>/baselines/` | Broader-suite regression baselines, one per task. |
+| `runs/<run-id>/` | Simple set, per run: prompt, transcript, `meta.json`, patches, `grade.json`. |
+| `runs_complex/<run-id>/` | The same for the complex set. |
+| `results/` | Written-up findings, such as `pilot_findings.md`. |
 | `logs/run_evaluation/` | SWE-bench harness logs. |
 | `~/chartests-work/` | Temporary workspace for the current run, deleted afterwards. |
 
@@ -20,6 +23,12 @@ This experiment tests whether asking an AI coding agent to write characterizatio
 4. A container starts with no network access and the workspace mounted. `./t <cmd>` runs commands inside it as your user.
 5. `claude-code -p` runs in the workspace. It may only read and edit workspace files and call `./t`.
 6. Patches are extracted. Only non-test source changes are graded, using SWE-bench's hidden FAIL_TO_PASS and PASS_TO_PASS tests.
+
+## Task sets
+- **`simple`:** tasks rated under one hour with 1–2 changed files, from django 3.2, xarray 0.12 and scikit-learn 0.22. Pilots 1 and 2 ran on it, and gave no regressions in any condition ([results/pilot_findings.md](results/pilot_findings.md)).
+- **`complex`:** Django tasks (every version) rated an hour or more, or rated "15 min – 1 hour" with a large or multi-file gold patch. Its pilot is a probe that runs condition A only, to see whether plain coding causes regressions on these tasks at all.
+
+`config.toml` sets the active set with `task_set`. To use another set for one command, prefix it with `TASK_SET=<set>`, for example `TASK_SET=complex ../.venv/bin/python run.py --status`.
 
 ## Runbook
 ```bash
@@ -34,3 +43,4 @@ When Claude's usage limit is reached, the script stops. Run the same command aga
 Other commands:
 - `grade.py` re-grades any finished runs that are missing a grade.
 - `grade.py --gold --split main` checks the main tasks' environments before the main run.
+- `grade.py --baselines --split main` builds the broader-suite regression baselines. It uses no Claude usage.

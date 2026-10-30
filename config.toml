@@ -8,18 +8,31 @@ max_turns_matched = 17            # A′; B's mean total turns in pilot 2 (17.0,
 
 [design]
 seed = 20261030
+task_set = "simple"               # which [sets.*] the scripts use; override with TASK_SET=complex
 conditions = ["A", "A_prime", "B", "C"]
 runs_per_cell = 3
+pilot_runs_per_cell = 2
+
+# Each task set has its own tasks/<set>/ (selected.jsonl, dataset.jsonl, baselines/) and runs folder.
+[sets.simple]                     # scripts/select_simple_tasks.py; pilot 1 and 2 ran on this set
 main_tasks = 40                   # tests-removed level, all conditions
 present_tasks = 20                # tests-present level, conditions A and B only (subset of main)
 pilot_tasks = 5                   # held out of main; removed level, 2 runs per cell
-pilot_runs_per_cell = 2
 max_repos = 3                     # one version (one environment image) per repo
 exclude_repos = ["matplotlib/matplotlib"]  # very large images
+runs = "runs"                     # run logs, patches, agent JSON output
+
+[sets.complex]                    # scripts/select_complex_tasks.py; larger Django changes
+repos = ["django/django"]         # every version; reuses the full-Django-suite regression measure
+min_gold_lines = 30               # "15 min - 1 hour" tasks qualify with this many changed lines...
+min_src_files = 2                 # ...or this many source files; tasks rated 1 hour+ always qualify
+pilot_tasks = 10                  # probe: held out of main, condition A only, 2 runs per task
+pilot_conditions = ["A"]          # does plain coding cause regressions on these tasks at all?
+present_share = 0.5               # share of main tasks also run at the tests-present level
+runs = "runs_complex"
 
 [paths]
 work = "work"                     # per-run workspaces; must stay under $HOME (snap Docker)
-runs = "runs"                     # run logs, patches, agent JSON output
 
 [disk]
 min_free_gb = 15                  # run script stops below this
