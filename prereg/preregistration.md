@@ -45,6 +45,10 @@ The agent never sees the evaluation tests.
 
 - **Task success** (primary, for H3): all FAIL_TO_PASS tests pass.
 - **Regression** (primary, for H1 and H2): at least one hidden PASS_TO_PASS test fails. The number of failing tests is a secondary outcome.
+- **Protocol fidelity** (B and C only). After each run, the agent's `test_characterization*` files are run against the final code and against the original source. A run follows the method if its characterization tests exist and pass on the original code.
+  - The fidelity rate is reported per condition.
+  - The confirmatory analysis counts every run in its assigned condition, whether or not it followed the method.
+  - An exploratory analysis repeats the comparison using only the B and C runs that followed it.
 - **Turn limit.** A run that hits the turn limit is graded on whatever it changed. The share of runs that hit the limit is reported per condition.
 - **Secondary.**
   - Lines changed and files touched in source code.

@@ -226,6 +226,46 @@ def extract_patches(ws, out_dir):
     return {"files_changed": changed, "src_files_graded": src, "char_test_files": chars}
 
 
+def char_test_cmd(repo, files):
+    if repo == "django/django":
+        modules = [f.removeprefix("tests/").removesuffix(".py").replace("/", ".") for f in files]
+        return ["python", "tests/runtests.py", "--parallel", "1", *modules]
+    return ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", *files]
+
+
+def check_char_tests(run, ws, patches, out_dir):
+    """Protocol fidelity: do the agent's characterization tests pass on the final code and on the
+    original code? Characterization tests should pass on both unless the issue changes the
+    behaviour they pin down."""
+    chars = patches["char_test_files"]
+    if not chars:
+        return {"char_pass_final": None, "char_pass_base": None}
+    cmd = ["./t", *char_test_cmd(run["task"]["repo"], chars)]
+    log = []
+
+    def passes(label):
+        p = subprocess.run(cmd, cwd=ws, text=True, capture_output=True)
+        log.append(f"==== {label}: rc={p.returncode}\n{p.stdout[-6000:]}{p.stderr[-6000:]}")
+        return p.returncode == 0
+
+    final_ok = passes("final code")
+    # put the original source files back, run again, then restore the agent's version
+    saved = {f: (ws / f).read_bytes() for f in patches["src_files_graded"] if (ws / f).exists()}
+    try:
+        for f in patches["src_files_graded"]:
+            base = subprocess.run(["git", "-C", str(ws), "show", f"HEAD:{f}"], capture_output=True)
+            if base.returncode == 0:
+                (ws / f).write_bytes(base.stdout)
+            else:
+                (ws / f).unlink(missing_ok=True)  # file added by the agent
+        base_ok = passes("original code")
+    finally:
+        for f, data in saved.items():
+            (ws / f).write_bytes(data)
+    (out_dir / "char_tests.log").write_text("\n".join(log))
+    return {"char_pass_final": final_ok, "char_pass_base": base_ok}
+
+
 def audit_paths(path, ws):
     """Tool inputs that mention a path outside this run's workspace (possible leakage)."""
     hits = []
@@ -287,7 +327,9 @@ def do_run(run, rows):
                         duration_ms=result.get("duration_ms"), usage=result.get("usage"),
                         notional_cost_usd=result.get("total_cost_usd"))
         if status == "done":
-            meta.update(extract_patches(ws, out_dir))
+            patches = extract_patches(ws, out_dir)
+            meta.update(patches)
+            meta.update(check_char_tests(run, ws, patches, out_dir))
     except Exception as e:  # environment problem, not an agent outcome
         meta.update(status="env_error", error=repr(e))
     finally:
@@ -349,6 +391,8 @@ def main():
             meta = do_run(r, rows)
             ran += 1
             line = f"  {meta['status']}  turns={meta.get('num_turns')}  {meta.get('wall_s')}s"
+            if meta.get("char_test_files"):
+                line += f"  char_tests: base={meta['char_pass_base']} final={meta['char_pass_final']}"
             if meta["status"] == "done":
                 g = grade_run(r["id"])
                 line += f"  resolved={g.get('resolved')} regression={g.get('regression')} ({g['status']})"
