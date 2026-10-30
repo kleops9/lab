@@ -66,7 +66,11 @@ def targets(task):
 
 def run_suite(task, patch, label):
     """Run the suite in a fresh, network-less container from the task image. Returns
-    ({test: status}, log)."""
+    ({test: status}, log, timed_out).
+
+    The time limit runs inside the container (timeout signals the suite's whole process group);
+    snap confinement blocks signals from a host-side timeout to the docker client. If that ever
+    fails, the container is removed from outside, which ends the exec."""
     name = "cht-reg-" + hashlib.sha1(f"{task['instance_id']}:{label}".encode()).hexdigest()[:12]
     sh("docker", "rm", "-f", name, check=False)
     sh("docker", "run", "-d", "--name", name, "--network", "none", task["image"], "sleep", "infinity")
@@ -77,12 +81,19 @@ def run_suite(task, patch, label):
             if p.returncode != 0:
                 raise RuntimeError(f"patch does not apply: {p.stderr[-500:]}")
         cmd = SUITES[task["repo"]].format(targets=targets(task))
-        p = subprocess.run(["timeout", str(SUITE_TIMEOUT_S), "docker", "exec", "-w", "/testbed", name, "bash", "-c",
-                            f"source /opt/miniconda3/bin/activate testbed && {cmd}"],
-                           text=True, capture_output=True)
-        log = p.stdout + p.stderr
+        p = subprocess.Popen(["docker", "exec", "-w", "/testbed", name, "bash", "-c",
+                              f"source /opt/miniconda3/bin/activate testbed && "
+                              f"timeout -k 30 {SUITE_TIMEOUT_S} {cmd}"],
+                             text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        try:
+            out, err = p.communicate(timeout=SUITE_TIMEOUT_S + 120)
+        except subprocess.TimeoutExpired:
+            sh("docker", "rm", "-f", name, check=False)
+            out, err = p.communicate()
+        timed_out = p.returncode in (124, 137) or p.returncode < 0
+        log = out + err + (f"\n\n==== suite timed out after {SUITE_TIMEOUT_S}s ====\n" if timed_out else "")
         rows = load_dataset_rows()
-        return PARSER_REGISTRY[rows[task["instance_id"]]["log_parser"]](log, None), log
+        return PARSER_REGISTRY[rows[task["instance_id"]]["log_parser"]](log, None), log, timed_out
     finally:
         sh("docker", "rm", "-f", name, check=False)
 
@@ -92,9 +103,13 @@ def baseline(task):
     if path.exists():
         return json.loads(path.read_text())
     gold = load_dataset_rows()[task["instance_id"]]["patch"]
-    base1, _ = run_suite(task, "", "base1")
-    base2, _ = run_suite(task, "", "base2")
-    golds, _ = run_suite(task, gold, "gold")
+    runs = {}
+    for label, patch in (("base1", ""), ("base2", ""), ("gold", gold)):
+        runs[label], log, timed_out = run_suite(task, patch, label)
+        if timed_out:
+            raise RuntimeError(f"{label} suite timed out for {task['instance_id']}; last output:\n"
+                               + log[-1500:])
+    base1, base2, golds = runs["base1"], runs["base2"], runs["gold"]
     stable = sorted(t for t, s in base1.items() if s == PASSED and base2.get(t) == PASSED
                     and golds.get(t) == PASSED)
     out = {"instance_id": task["instance_id"], "targets": targets(task),
@@ -116,16 +131,20 @@ def regressions(task, patch, rid):
     if not patch.strip():
         return {"ext_status": "empty_patch", "ext_regression": False, "ext_failed": [], "ext_n_stable": b["n_stable"]}
     try:
-        first, log = run_suite(task, patch, f"{rid}:1")
+        first, log, timed_out = run_suite(task, patch, f"{rid}:1")
     except RuntimeError as e:
         return {"ext_status": "error", "ext_error": str(e)}
     failing = [t for t in b["stable"] if first.get(t) != PASSED]
     confirmed, flaky = failing, []
     if failing:
-        second, log2 = run_suite(task, patch, f"{rid}:2")
+        second, log2, timed_out2 = run_suite(task, patch, f"{rid}:2")
+        timed_out = timed_out or timed_out2
         confirmed = [t for t in failing if second.get(t) != PASSED]
         flaky = sorted(set(failing) - set(confirmed))
         log += "\n\n==== rerun ====\n" + log2
     (RUNS / rid / "regression_suite.log").write_text(log[-2_000_000:])
+    # a suite that hangs on the agent's patch leaves later stable tests unrun, so they count as
+    # failing; ext_timed_out marks such runs for the analysis
     return {"ext_status": "graded", "ext_regression": bool(confirmed), "ext_failed": confirmed,
-            "ext_n_failed": len(confirmed), "ext_flaky": flaky, "ext_n_stable": b["n_stable"]}
+            "ext_n_failed": len(confirmed), "ext_flaky": flaky, "ext_n_stable": b["n_stable"],
+            "ext_timed_out": timed_out}

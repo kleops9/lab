@@ -40,9 +40,11 @@ T_SCRIPT = """#!/bin/bash
 # Runs a command inside this task's container, in the project environment.
 # Output goes through pipes: snap Docker cannot write to a caller's file descriptors that point
 # outside its confinement (Claude Code captures command output in files under /tmp).
+# The time limit runs inside the container: snap confinement blocks signals from a host-side
+# timeout to the docker client, so `timeout docker exec` never fires.
 set -o pipefail
-timeout 900 docker exec -u {uid} -e HOME=/tmp -w /testbed {container} \\
-  bash -c 'source /opt/miniconda3/bin/activate testbed && exec "$@"' _ "$@" 2> >(cat >&2) | cat
+docker exec -u {uid} -e HOME=/tmp -w /testbed {container} \\
+  bash -c 'source /opt/miniconda3/bin/activate testbed && exec timeout -k 10 900 "$@"' _ "$@" 2> >(cat >&2) | cat
 """
 
 

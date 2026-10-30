@@ -94,7 +94,11 @@ def main():
                 continue
             ensure_image(t["image"])
             t0 = time.time()
-            b = baseline(t)
+            try:
+                b = baseline(t)
+            except RuntimeError as e:  # e.g. the suite hangs on the original code
+                print(f"{t['instance_id']}: NO BASELINE ({time.time() - t0:.0f}s): {e}", flush=True)
+                continue
             print(f"{t['instance_id']}: {b['n_stable']} stable of {b['n_tests_base']} tests, "
                   f"{len(b['flaky'])} flaky, {len(b['changed_by_gold'])} changed by gold "
                   f"({time.time() - t0:.0f}s)", flush=True)
