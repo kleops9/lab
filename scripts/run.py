@@ -329,10 +329,14 @@ def audit_paths(path, ws):
             if block.get("type") != "tool_use":
                 continue
             text = json.dumps(block.get("input", {}))
-            for m in re.finditer(r"(~/|\.\./|/home/[^\s\"']*|/root\b|/tmp/[^\s\"']*)", text):
+            for m in re.finditer(r"(~/|/home/[^\s\"']*|/root\b|/tmp/[^\s\"']*)", text):
                 p = m.group(0)
                 if not (p.startswith(str(ws)) or p.startswith("/tmp/")):  # container /tmp is HOME
                     hits.append(f"{block['name']}: {p}")
+            # relative paths with ".." only count if they climb above the repository root
+            for m in re.finditer(r"(?<![\w./-])[\w./-]*\.\./[\w./-]*", text):
+                if os.path.normpath(m.group(0)).startswith(".."):
+                    hits.append(f"{block['name']}: {m.group(0)}")
     return sorted(set(hits))
 
 
