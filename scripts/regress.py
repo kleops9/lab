@@ -14,6 +14,7 @@ This module runs a wider, fixed suite per repository against the original tests:
 
 import hashlib
 import json
+import re
 import subprocess
 
 from swebench.harness.constants import TestStatus
@@ -30,7 +31,31 @@ SUITES = {
     "django/django": "./tests/runtests.py --verbosity 2 --settings=test_sqlite --parallel 4 {targets}",
     "pydata/xarray": "pytest -rA -p no:cacheprovider {targets}",
     "scikit-learn/scikit-learn": "pytest -rA -p no:cacheprovider {targets}",
+    "sympy/sympy": "PYTHONWARNINGS='ignore::UserWarning,ignore::SyntaxWarning' bin/test -C --verbose {targets}",
 }
+
+SYMPY_FILE = re.compile(r"^(sympy/\S+\.py)\[\d+\]")
+SYMPY_TEST = re.compile(r"^(test_\w+) (\S+)")
+
+
+def parse_sympy(log):
+    """bin/test --verbose prints a header per test file, then one line per test. SWE-bench's sympy
+    parser keys tests by bare name, which merges same-named tests from different files and misses
+    the last test of each file (its line ends in [OK]/[FAIL]); this one keys by file::name."""
+    out, current = {}, None
+    for line in log.splitlines():
+        m = SYMPY_FILE.match(line)
+        if m:
+            current = m.group(1)
+            continue
+        m = SYMPY_TEST.match(line)
+        if m and current:
+            out[f"{current}::{m.group(1)}"] = PASSED if m.group(2) == "ok" else TestStatus.FAILED.value
+    return out
+
+
+# repos whose broader-suite output needs a parser other than the task's SWE-bench one
+PARSERS = {"sympy/sympy": parse_sympy}
 
 
 XARRAY_CORE = [f"xarray/tests/test_{m}.py" for m in (
@@ -46,6 +71,18 @@ def targets(task):
         # the full xarray suite takes ~8 min; the core files take ~1 min and cover the data model
         files = set(XARRAY_CORE) | {f for f in task["removed_test_files"] if f.startswith("xarray/tests/")}
         return " ".join(sorted(files))
+    if repo == "sympy/sympy":
+        # the top-level subpackage of every changed source file (sympy/physics is split one level
+        # further: its subpackages are large and independent), plus each removed test file that
+        # lies outside those subpackages
+        pkgs = set()
+        for f in task["src_files"]:
+            parts = f.split("/")
+            if parts[0] == "sympy" and len(parts) > 2:
+                depth = 3 if parts[1] == "physics" and len(parts) > 3 else 2
+                pkgs.add("/".join(parts[:depth]))
+        files = {f for f in task["removed_test_files"] if not any(f.startswith(p + "/") for p in pkgs)}
+        return " ".join(sorted(pkgs | files))
     # scikit-learn: every subpackage the gold patch or the removed tests touch, with all test
     # directories below it (the full sklearn suite is too slow to run per agent run). Top-level
     # modules (sklearn/x.py) use their own test files, not all of sklearn/tests (test_common is slow).
@@ -92,8 +129,9 @@ def run_suite(task, patch, label):
             out, err = p.communicate()
         timed_out = p.returncode in (124, 137) or p.returncode < 0
         log = out + err + (f"\n\n==== suite timed out after {SUITE_TIMEOUT_S}s ====\n" if timed_out else "")
-        rows = load_dataset_rows()
-        return PARSER_REGISTRY[rows[task["instance_id"]]["log_parser"]](log, None), log, timed_out
+        parser = PARSERS.get(task["repo"]) or (
+            lambda log: PARSER_REGISTRY[load_dataset_rows()[task["instance_id"]]["log_parser"]](log, None))
+        return parser(log), log, timed_out
     finally:
         sh("docker", "rm", "-f", name, check=False)
 

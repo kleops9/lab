@@ -5,8 +5,8 @@ too small for plain coding to break anything (results/pilot_findings.md). This s
 larger changes, where a coding agent plausibly breaks existing behaviour.
 
 A task is eligible when:
-  - its repo is in sets.complex.repos (Django only for now: every version, so the full Django
-    test suite stays the regression measure),
+  - its repo is in sets.complex.repos (Django and sympy, every version; each repo has a fixed
+    broader regression suite in regress.py),
   - it is rated "1-4 hours" or ">4 hours", or it is rated "15 min - 1 hour" and its gold patch
     changes at least min_gold_lines source lines or touches at least min_src_files source files,
   - the gold patch changes at least one source file (new and deleted files are allowed),
@@ -14,9 +14,11 @@ A task is eligible when:
     hidden pass-to-pass tests in it),
   - it is not in the simple set, so the two sets are disjoint.
 
-Every eligible task is used. pilot_tasks of them, stratified by kind (rated 1 hour+ or large
-patch), form the probe and are held out of main; present_share of main also runs at the
-tests-present level. Each Django version needs its own environment image (~1.4 GB).
+Every eligible task is used. pilot_tasks of them, drawn from pilot_repos (Django) and
+stratified by kind (rated 1 hour+ or large patch), form the probe and are held out of main;
+sympy was added after the probe ran, so the probe draw is restricted to Django to keep it
+unchanged. present_share of main also runs at the tests-present level. Each (repo, version)
+needs its own environment image.
 
 Usage:
   uv run scripts/select_complex_tasks.py --report   # eligibility table only
@@ -50,7 +52,7 @@ def kind(info, cfg):
 
 
 def analyse(row, cfg, simple_ids):
-    _, info = describe(row)
+    _, info = describe(row, unpathed_ids_in_test_patch=True)
     info["kind"] = kind(info, cfg)
     reasons = []
     if row["repo"] not in cfg["repos"]:
@@ -87,12 +89,12 @@ def main():
 
     print(f"{len(eligible)} eligible in {cfg['repos']}")
     print("rejection reasons (a task can have several):", dict(rejected))
-    print("\neligible per version (hard / large):")
+    print("\neligible per repo and version (hard / large):")
     by_version = defaultdict(Counter)
     for t in eligible:
-        by_version[t["version"]][t["kind"]] += 1
-    for v in sorted(by_version, key=lambda v: [int(x) for x in v.split(".")]):
-        print(f"  {v:5} {by_version[v]['hard']:3d} / {by_version[v]['large']:3d}")
+        by_version[(t["repo"], t["version"])][t["kind"]] += 1
+    for r, v in sorted(by_version, key=lambda k: (k[0], [int(x) for x in k[1].split(".")])):
+        print(f"  {r:14} {v:5} {by_version[(r, v)]['hard']:3d} / {by_version[(r, v)]['large']:3d}")
     lines = sorted(t["gold_lines_changed"] for t in eligible)
     print(f"gold lines changed: median {lines[len(lines) // 2]}, range {lines[0]}-{lines[-1]}; "
           f"multi-file: {sum(len(t['src_files']) > 1 for t in eligible)}")
@@ -102,7 +104,8 @@ def main():
     rng = random.Random(cfg["seed"])
     by_kind = defaultdict(list)
     for t in sorted(eligible, key=lambda t: t["instance_id"]):
-        by_kind[t["kind"]].append(t)
+        if t["repo"] in cfg["pilot_repos"]:
+            by_kind[t["kind"]].append(t)
     pilot_alloc = proportional(cfg["pilot_tasks"], {k: len(v) for k, v in by_kind.items()})
     pilot_ids = {t["instance_id"] for k, v in by_kind.items() for t in rng.sample(v, pilot_alloc[k])}
     main_ = [t for t in sorted(eligible, key=lambda t: t["instance_id"]) if t["instance_id"] not in pilot_ids]
@@ -115,7 +118,8 @@ def main():
         else:
             levels = ["removed", "present"] if t["instance_id"] in present else ["removed"]
             selected.append({**t, "split": "main", "levels": levels})
-    selected.sort(key=lambda t: (t["split"] != "pilot", t["version"], t["instance_id"]))
+    selected.sort(key=lambda t: (t["split"] != "pilot", t["repo"], [int(x) for x in t["version"].split(".")],
+                                 t["instance_id"]))
     write_set(ROOT / "tasks" / "complex", selected, rows)
 
     print(f"\nselected: {len(pilot_ids)} pilot (probe) + {len(main_)} main, {len(present)} of main also present")

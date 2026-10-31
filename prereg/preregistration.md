@@ -16,15 +16,19 @@ Does asking an AI coding agent to write characterization tests before changing c
   - Blind review scores.
 
 ## 3. Design
-- **Tasks.** 40 main tasks and 5 pilot tasks from SWE-bench Verified, picked by `scripts/select_simple_tasks.py` with the eligibility rules and seed in that script and in `config.toml`. There is one version per repository:
+- **Tasks.** The *complex* task set: 42 main tasks and 10 pilot tasks from SWE-bench Verified, picked by `scripts/select_complex_tasks.py` with the eligibility rules and seed in that script and in `config.toml` (`[sets.complex]`).
+  - **Eligible tasks** are rated "1-4 hours" or ">4 hours", or rated "15 min – 1 hour" with a gold patch that changes at least 30 source lines or touches at least 2 source files.
+  - **Repositories:** Django and sympy, every version in SWE-bench Verified. Each task runs in its own SWE-bench environment image.
+  - **Selection:** every eligible task is used.
 
-  | Repository | Pilot | Main | Also run at *present* |
-  |---|---|---|---|
-  | django 3.2 | 3 | 19 | 10 |
-  | xarray 0.12 | 1 | 11 | 5 |
-  | scikit-learn 0.22 | 1 | 10 | 5 |
+  | Repository | Versions | Pilot | Main | Also run at *present* |
+  |---|---|---|---|---|
+  | django | 3.0–4.2 | 10 | 27 | 21 of the 42 main tasks, drawn at random across both repositories |
+  | sympy | 1.0–1.10 | 0 | 15 | |
 
-  matplotlib was excluded because its images are very large. Every selected task's gold patch resolves under our grading pipeline.
+  - **Why not the simple set:** the first-draft task set (`scripts/select_simple_tasks.py`: tasks rated under one hour, 1–2 changed files) gave no regressions in any condition in the pilot, so it cannot test H1 or H2 (§7).
+  - **Why the pilot is all Django:** the pilot tasks were drawn before sympy was added. Sympy tasks are all in main.
+  - Every selected task's gold patch must resolve under our grading pipeline. A task whose gold patch does not resolve, or whose regression baseline cannot be built, is dropped before the main run and listed here.
 - **Agent isolation.**
   - The agent works on a copy of the repository whose git history is replaced by a single base commit, so the real fix can't be found in the history.
   - Commands run in a container with no network access.
@@ -32,7 +36,7 @@ Does asking an AI coding agent to write characterization tests before changing c
 - **Coverage levels.**
   - *Removed*: test files modified by the task's reference test patch are deleted from the agent's working copy.
   - *Present*: the repository's tests are left as they are.
-  - All 40 tasks are run at *removed*. A random 20 of them are also run at *present*, under conditions A and B only.
+  - All 42 main tasks are run at *removed*. A random 21 of them are also run at *present*, under conditions A and B only.
 - **Conditions.** Defined by the prompts in `prompts/`. Every run shares one Claude Code session and a total budget of 60 turns, except A′.
   - **A:** one call that fixes the issue.
   - **A′:** one call that explores and verifies thoroughly, with a turn limit equal to B's mean total turns in the pilot.
@@ -41,7 +45,7 @@ Does asking an AI coding agent to write characterization tests before changing c
     - *Gate:* the harness undoes any phase-1 changes other than `test_characterization*` files, then runs those tests on the unchanged code. If none exist or any fail, the agent gets the failure output once and a chance to fix the tests.
     - *Phase 2:* the agent makes the change and reruns its characterization tests.
   - **C:** like B, but phase 1 also writes `SPEC.md`, and phase 2 checks the spec's acceptance criteria.
-- **Repeats.** 3 runs per cell, about 600 runs in total.
+- **Repeats.** 3 runs per cell: 42 × 4 × 3 = 504 runs at *removed* and 21 × 2 × 3 = 126 at *present*, 630 runs in total.
 - **Agent.** Claude Code at one fixed version, with one fixed model, run in headless mode. Tool permissions allow file reads and edits in the workspace and `./t` (commands run inside the task container) only.
 - **Run order.** Grouped by environment image for disk reasons. Within an image, the order of conditions and repeats is randomized with the fixed seed.
 
@@ -55,8 +59,9 @@ The agent never sees the evaluation tests.
   | Repository | Suite |
   |---|---|
   | django | the whole Django test suite |
-  | xarray | `xarray/tests` |
-  | scikit-learn | the `tests/` directory of every subpackage touched by the gold patch or by the removed test files |
+  | sympy | `bin/test` on the top-level subpackage of every source file the gold patch changes (for `sympy/physics`, the subpackage one level down), plus each removed test file outside those subpackages |
+
+  Sympy results are keyed by file and test name, because sympy test names repeat across files.
 
   - **Baseline per task:** the suite runs twice on the original code and once with the gold patch. *Stable tests* are those that pass in all three runs, which excludes flaky tests and tests the real fix intentionally changes.
   - **A regression:** a stable test that fails with the agent's patch, and fails again when the suite is rerun.
@@ -80,7 +85,7 @@ The agent never sees the evaluation tests.
 ## 5. Analysis
 - **Model.** Mixed-effects logistic regression, `outcome ~ condition * coverage + (1 | task)`, fitted separately for regression and for success. The task is the unit of analysis, and repeated runs are nested within tasks.
 - **H1.** Contrasts B − A and B − A′ at *removed*. Holm correction across the two, α = 0.05.
-- **H2.** The B × coverage interaction term, estimated only on the 20 tasks run at both levels.
+- **H2.** The B × coverage interaction term, estimated only on the 21 tasks run at both levels.
 - **H3.** One-sided 95% CI for the difference in success, B − A. B is non-inferior if the lower bound is above −5 percentage points.
 - **Robustness.** Per-task paired comparison of regression rates, B against A, using a Wilcoxon signed-rank test.
 - **Missing runs.** Runs that crash, or stop because Claude Code hit a usage limit, are re-run. They are not counted as failures. The number of re-runs is reported per condition.
@@ -97,7 +102,9 @@ The agent never sees the evaluation tests.
 - **Limitations.** The Claude reviewer is the same model family that wrote the patches, so it may favour them. The author designed the study, so they are blind to condition but not independent.
 
 ## 7. Pilot (excluded from confirmatory analysis)
-- 5 tasks × 4 conditions × 2 runs, at *removed*. The pilot tasks are excluded from the main sample.
+- **Complex-set pilot:** 10 tasks, conditions A, B and C, 2 runs each, at *removed*. The pilot tasks are excluded from the main sample.
+  - **A:** the probe. It was run first to check that plain coding causes regressions on these tasks at all.
+  - **B and C:** check gate fidelity on larger tasks and give B's mean turns.
 - **What it sets.**
   - The A′ turn limit.
   - Usage per run, which gives the main-run schedule.
@@ -114,4 +121,10 @@ The agent never sees the evaluation tests.
 - **Pilot 2** reruns B and C on the same 5 pilot tasks under the new protocol. Pilot 1's A and A′ runs are kept and graded again with the broader suite. The A′ turn limit comes from pilot 2's B runs.
 - Pilot 1's B and C runs are archived in `runs_pilot1/` and are not analysed.
 - **Pilot 2 result** (2026-10-30): every B and C run passed the gate on the first try. But across all 40 runs, no condition caused a single regression on either measure, and each task got the same result in every condition. On tasks this small, H1 and H2 cannot be tested. See `results/pilot_findings.md`.
-- **Complex task set** (under evaluation): `scripts/select_complex_tasks.py` selects 37 larger Django tasks, of which 10 form a probe run with condition A only. If plain coding causes regressions on them, the main study moves to this set and §3 is rewritten for it before freezing. If not, the study is reframed around cost and success.
+- **Complex-set probe** (2026-10-31): condition A on 10 larger Django tasks, 2 runs each.
+  - **Regressions:** 2 of 20 runs (10%; 95% CI 1–32%). SWE-bench's PASS_TO_PASS check caught only one of them.
+  - **Resolved:** 15 of 20.
+  - **Variation:** outcomes differed between repeats on 4 of 10 tasks.
+  - **Decision:** the main study moved to the complex set.
+  - **Sympy:** added as a second repository for power and generality. Clustering of regressions by task makes more tasks worth more than more repeats.
+- **The A′ turn limit** is re-derived from the complex-set pilot's B runs. The simple-set value of 17 turns does not carry over.

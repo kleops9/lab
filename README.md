@@ -26,7 +26,7 @@ This experiment tests whether asking an AI coding agent to write characterizatio
 
 ## Task sets
 - **`simple`:** tasks rated under one hour with 1–2 changed files, from django 3.2, xarray 0.12 and scikit-learn 0.22. Pilots 1 and 2 ran on it, and gave no regressions in any condition ([results/pilot_findings.md](results/pilot_findings.md)).
-- **`complex`:** Django tasks (every version) rated an hour or more, or rated "15 min – 1 hour" with a large or multi-file gold patch. Its pilot is a probe that runs condition A only, to see whether plain coding causes regressions on these tasks at all.
+- **`complex`:** Django and sympy tasks (every version) rated an hour or more, or rated "15 min – 1 hour" with a large or multi-file gold patch. The main study uses this set. Its pilot is 10 Django tasks: condition A first, as a probe of whether plain coding causes regressions here at all, then B and C.
 
 `config.toml` sets the active set with `task_set`. To use another set for one command, prefix it with `TASK_SET=<set>`, for example `TASK_SET=complex ../.venv/bin/python run.py --status`.
 

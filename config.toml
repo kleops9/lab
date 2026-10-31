@@ -4,11 +4,11 @@
 claude_bin = "~/.local/bin/claude"  # official build; the claude-code snap is unofficial and cannot run ./t
 model = "claude-sonnet-5-5"         # exact ID reported by the first pilot run; never change
 max_turns_default = 60            # A, B, C
-max_turns_matched = 17            # A′; B's mean total turns in pilot 2 (17.0, n=10)
+max_turns_matched = 0             # A′; B's mean total turns in the complex-set pilot (0 = not yet set; the simple set's was 17)
 
 [design]
 seed = 20261030
-task_set = "simple"               # which [sets.*] the scripts use; override with TASK_SET=complex
+task_set = "complex"              # which [sets.*] the scripts use; override with TASK_SET=simple
 conditions = ["A", "A_prime", "B", "C"]
 runs_per_cell = 3
 pilot_runs_per_cell = 2
@@ -22,12 +22,13 @@ max_repos = 3                     # one version (one environment image) per repo
 exclude_repos = ["matplotlib/matplotlib"]  # very large images
 runs = "runs"                     # run logs, patches, agent JSON output
 
-[sets.complex]                    # scripts/select_complex_tasks.py; larger Django changes
-repos = ["django/django"]         # every version; reuses the full-Django-suite regression measure
+[sets.complex]                    # scripts/select_complex_tasks.py; larger Django and sympy changes
+repos = ["django/django", "sympy/sympy"]  # every version; regression suites fixed in regress.py
+pilot_repos = ["django/django"]   # the probe ran before sympy was added; keeps its draw unchanged
 min_gold_lines = 30               # "15 min - 1 hour" tasks qualify with this many changed lines...
 min_src_files = 2                 # ...or this many source files; tasks rated 1 hour+ always qualify
-pilot_tasks = 10                  # probe: held out of main, condition A only, 2 runs per task
-pilot_conditions = ["A"]          # does plain coding cause regressions on these tasks at all?
+pilot_tasks = 10                  # held out of main, 2 runs per cell
+pilot_conditions = ["A", "B", "C"]  # A ran first as the probe; B sets the A′ turn limit
 present_share = 0.5               # share of main tasks also run at the tests-present level
 runs = "runs_complex"
 

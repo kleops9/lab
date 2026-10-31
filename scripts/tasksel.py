@@ -33,8 +33,13 @@ def test_file_of(test_id, repo):
     return None
 
 
-def describe(row):
-    """Facts about one SWE-bench row that the eligibility rules use, plus the task record."""
+def describe(row, unpathed_ids_in_test_patch=False):
+    """Facts about one SWE-bench row that the eligibility rules use, plus the task record.
+
+    Some repos (sympy) give hidden test ids without a file path. SWE-bench only runs the files in
+    the test patch, so with unpathed_ids_in_test_patch, a task whose test patch only modifies
+    existing files counts all its pass-to-pass tests as living in the removed files. The simple
+    set leaves this off so its selection stays as it was."""
     src = PatchSet(row["patch"])
     tests = PatchSet(row["test_patch"])
     f2p = as_list(row["FAIL_TO_PASS"])
@@ -43,6 +48,9 @@ def describe(row):
     src_files = [f for f in src if not is_test_path(f.path)]
     removed = sorted(f.path for f in tests if f.is_modified_file)
     p2p_removed = [t for t in p2p if test_file_of(t, row["repo"]) in removed]
+    if (unpathed_ids_in_test_patch and p2p and all(test_file_of(t, row["repo"]) is None for t in p2p)
+            and all(f.is_modified_file for f in tests)):
+        p2p_removed = p2p
 
     facts = {
         "adds_or_deletes_src": any(f.is_added_file or f.is_removed_file for f in src_files),

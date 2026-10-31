@@ -281,6 +281,8 @@ def char_test_cmd(repo, files):
     if repo == "django/django":
         modules = [f.removeprefix("tests/").removesuffix(".py").replace("/", ".") for f in files]
         return ["python", "tests/runtests.py", "--parallel", "1", *modules]
+    if repo == "sympy/sympy":  # the sympy images have no pytest
+        return ["bin/test", "-C", *files]
     return ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", *files]
 
 
