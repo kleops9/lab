@@ -1,6 +1,10 @@
 # Pre-registration: characterization tests before changes in AI coding agents
 
-Status: DRAFT. Freeze after the pilot, before any main-run data is collected. Record the date and the hash of `config.toml` and `prompts/` here when frozen.
+Status: FROZEN on 2026-11-01, after the pilot and before any main-run data was collected. Everything that defines the study is fixed as of the git commit that sets this status: this document, `config.toml`, `prompts/`, `scripts/`, `tasks/complex/` (task list and regression baselines).
+- `config.toml`: sha256 `59da443aa3ab56a4781e547d6df6fcf413ffe0676e5336da4f83ad244a294f65`
+- `prompts/`: sha256 `782f8b2aa8de8187f7c4c22502cf773ff8748ca435f011d5efdf7dec0113a586` (`cd prompts && sha256sum $(ls | sort) | sha256sum`)
+
+Any later change is reported as a deviation, with its date and reason.
 
 ## 1. Question
 Does asking an AI coding agent to write characterization tests before changing code reduce regressions in code with weak test coverage, and at what cost in task success and agent effort?
@@ -169,3 +173,7 @@ The agent never sees the evaluation tests.
 
   All 5 regressions are on django-13121 and 16263, and no regressing run resolved its task.
 - **Task set extended** (2026-11-01). The pilot gave no sign of an effect, and its regressions clustered on 2 of 10 tasks. The main set was extended from 42 tasks (Django and sympy) to 71, adding every eligible task from the other Python repositories, each with its own fixed suite (§4). The pilot is unchanged.
+- **Baselines for the main set** (2026-11-01). All 29 gold patches from the new repositories pass. Two faults were found and fixed before freezing:
+  - **pytest:** pytest's own suite now runs with plugin autoload off (§4). Its first baselines had about 900 stable tests on the three pytest 5.x tasks; with the fix they have 2,098–2,217.
+  - **sympy-16597:** its first baseline build timed out while other suites ran alongside it. Rebuilt on its own, it has 2,682 stable tests.
+  - No task was dropped: all 71 main tasks have a baseline.
