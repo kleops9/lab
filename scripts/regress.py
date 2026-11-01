@@ -31,7 +31,11 @@ SUITES = {
     "django/django": "./tests/runtests.py --verbosity 2 --settings=test_sqlite --parallel 4 {targets}",
     "pydata/xarray": "pytest -rA -p no:cacheprovider {targets}",
     "scikit-learn/scikit-learn": "pytest -rA -p no:cacheprovider {targets}",
-    "sympy/sympy": "PYTHONWARNINGS='ignore::UserWarning,ignore::SyntaxWarning' bin/test -C --verbose {targets}",
+    # env, because run_suite puts `timeout` in front of the command. A few sympy tests take 10+
+    # minutes (sympy-17630: test_pinv 729s, test_eigen 539s); --timeout=60 reports them as not
+    # passing, so a test that is that slow on the original code is left out of the stable set.
+    "sympy/sympy": "env PYTHONWARNINGS='ignore::UserWarning,ignore::SyntaxWarning' "
+                   "bin/test -C --verbose --timeout=60 {targets}",
 }
 
 SYMPY_FILE = re.compile(r"^(sympy/\S+\.py)\[\d+\]")
@@ -41,9 +45,13 @@ SYMPY_TEST = re.compile(r"^(test_\w+) (\S+)")
 def parse_sympy(log):
     """bin/test --verbose prints a header per test file, then one line per test. SWE-bench's sympy
     parser keys tests by bare name, which merges same-named tests from different files and misses
-    the last test of each file (its line ends in [OK]/[FAIL]); this one keys by file::name."""
+    the last test of each file (its line ends in [OK]/[FAIL]); this one keys by file::name and stops
+    at the summary sections, whose "test_x - Took 60s" lines are not results."""
     out, current = {}, None
     for line in log.splitlines():
+        if line.startswith(("____", "====")):  # section rules: failure details, the slowest-tests list
+            current = None
+            continue
         m = SYMPY_FILE.match(line)
         if m:
             current = m.group(1)

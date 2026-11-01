@@ -61,7 +61,7 @@ The agent never sees the evaluation tests.
   | django | the whole Django test suite |
   | sympy | `bin/test` on the top-level subpackage of every source file the gold patch changes (for `sympy/physics`, the subpackage one level down), plus each removed test file outside those subpackages |
 
-  Sympy results are keyed by file and test name, because sympy test names repeat across files.
+  Sympy results are keyed by file and test name, because sympy test names repeat across files. Each sympy test has a 60-second limit (`bin/test --timeout=60`); a test that exceeds it counts as not passing, so tests that slow on the original code are not stable.
 
   - **Baseline per task:** the suite runs twice on the original code and once with the gold patch. *Stable tests* are those that pass in all three runs, which excludes flaky tests and tests the real fix intentionally changes.
   - **A regression:** a stable test that fails with the agent's patch, and fails again when the suite is rerun.
