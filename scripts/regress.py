@@ -64,12 +64,14 @@ SUITES = {
     "sympy/sympy": "env PYTHONWARNINGS='ignore::UserWarning,ignore::SyntaxWarning' "
                    "bin/test -C --verbose --timeout=60 {targets}",
     # the rest use SWE-bench's own test command (sphinx's tox env only wraps pytest) and its log
-    # parser; pytest's own suite keeps the cache plugin, which its tests exercise
-    "astropy/astropy": "pytest -rA -p no:cacheprovider {targets}",
-    "sphinx-doc/sphinx": "pytest -rA -p no:cacheprovider {targets}",
-    "pytest-dev/pytest": "pytest -rA {targets}",
-    "pylint-dev/pylint": "pytest -rA -p no:cacheprovider {targets}",
-    "mwaskom/seaborn": "pytest --no-header -rA -p no:cacheprovider {targets}",
+    # parser; pytest's own suite keeps the cache plugin, which its tests exercise. A test module
+    # that fails to import (old astropy uses np.int, gone from the image's numpy) would otherwise
+    # abort the whole run; with --continue-on-collection-errors it just has no stable tests.
+    "astropy/astropy": "pytest -rA -p no:cacheprovider --continue-on-collection-errors {targets}",
+    "sphinx-doc/sphinx": "pytest -rA -p no:cacheprovider --continue-on-collection-errors {targets}",
+    "pytest-dev/pytest": "pytest -rA --continue-on-collection-errors {targets}",
+    "pylint-dev/pylint": "pytest -rA -p no:cacheprovider --continue-on-collection-errors {targets}",
+    "mwaskom/seaborn": "pytest --no-header -rA -p no:cacheprovider --continue-on-collection-errors {targets}",
 }
 WHOLE_SUITE = {"sphinx-doc/sphinx": "tests", "pytest-dev/pytest": "testing", "pylint-dev/pylint": "tests",
                "mwaskom/seaborn": "tests"}
