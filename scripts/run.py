@@ -33,8 +33,19 @@ AGENT = CFG["agent"]
 AGENT_TIMEOUT_S = 45 * 60
 UID = "1000:1000"
 OURS = ("SPEC.md", "t")
-CHAR_TEST = re.compile(r"(^|/)test_characterization[^/]*\.py$")
+# characterization files the agent may add in phase 1: test_characterization*.py files, and
+# anything inside a new test_characterization* directory (a Django test app needs models.py)
+CHAR_FILE = re.compile(r"(^|/)test_characterization[^/]*(\.py$|/)")
+# the ones the gate runs: test_characterization*.py, and test modules inside such a directory
+CHAR_TEST = re.compile(r"(^|/)test_characterization[^/]*\.py$"
+                       r"|(^|/)test_characterization[^/]*/([^/]+/)*tests?[^/]*\.py$")
 TEST_PATH = re.compile(r"(^|/)(tests?|testing)/|(^|/)test_[^/]*$|_tests?\.py$")
+
+
+def is_test_module(path):
+    """A file that holds tests (tests.py, test*.py), as opposed to test support files."""
+    name = path.rsplit("/", 1)[-1]
+    return name.endswith(".py") and name.startswith("test")
 
 T_SCRIPT = """#!/bin/bash
 # Runs a command inside this task's container, in the project environment.
@@ -65,7 +76,8 @@ def make_workspace(run, ws):
     shutil.rmtree(ws / ".git")
     if run["level"] == "removed":
         for f in run["task"]["removed_test_files"]:
-            (ws / f).unlink(missing_ok=True)
+            if is_test_module(f):  # keep support files (runtests.py, a test app's models.py)
+                (ws / f).unlink(missing_ok=True)
     git = ["git", "-C", str(ws), "-c", "user.name=lab", "-c", "user.email=lab@localhost"]
     sh(*git, "init", "-q")
     (ws / ".git" / "info" / "exclude").write_text("t\n")
@@ -233,14 +245,14 @@ def extract_patches(ws, out_dir):
     sh(*git, "add", "-A")
     full = sh(*git, "diff", "--cached", "--no-color").stdout
     changed = sh(*git, "diff", "--cached", "--name-only").stdout.split()
-    src = [f for f in changed if f not in OURS and not TEST_PATH.search(f)]
+    src = [f for f in changed if f not in OURS and not TEST_PATH.search(f) and not CHAR_FILE.search(f)]
     graded = sh(*git, "diff", "--cached", "--no-color", "--", *src).stdout if src else ""
     (out_dir / "patch_full.diff").write_text(full)
     (out_dir / "patch_graded.diff").write_text(graded)
     if (ws / "SPEC.md").exists():
         shutil.copy(ws / "SPEC.md", out_dir / "SPEC.md")
     chars = [f for f in changed if CHAR_TEST.search(f) and (ws / f).exists()]
-    for f in chars:
+    for f in [f for f in changed if CHAR_FILE.search(f) and (ws / f).exists()]:
         dest = out_dir / "characterization" / f
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(ws / f, dest)
@@ -256,7 +268,7 @@ def revert_non_test_edits(ws):
     """Phase 1 may only add characterization tests and SPEC.md; undo anything else."""
     reverted = []
     for f in changed_files(ws):
-        if CHAR_TEST.search(f) or f == "SPEC.md":
+        if CHAR_FILE.search(f) or f == "SPEC.md":
             continue
         if sh("git", "-C", str(ws), "cat-file", "-e", f"HEAD:{f}", check=False).returncode == 0:
             sh("git", "-C", str(ws), "checkout", "HEAD", "--", f)
@@ -405,7 +417,7 @@ def do_run(run, rows):
                 meta["phase1_reverted"] = reverted
                 # keep the tests as they stood at the gate (phase 2 may update intended changes)
                 for f in changed_files(ws):
-                    if CHAR_TEST.search(f) and (ws / f).exists():
+                    if CHAR_FILE.search(f) and (ws / f).exists():
                         dest = out_dir / "characterization_phase1" / f
                         dest.parent.mkdir(parents=True, exist_ok=True)
                         shutil.copy(ws / f, dest)
