@@ -16,18 +16,27 @@ Does asking an AI coding agent to write characterization tests before changing c
   - Blind review scores.
 
 ## 3. Design
-- **Tasks.** The *complex* task set: 42 main tasks and 10 pilot tasks from SWE-bench Verified, picked by `scripts/select_complex_tasks.py` with the eligibility rules and seed in that script and in `config.toml` (`[sets.complex]`).
+- **Tasks.** The *complex* task set: 71 main tasks and 10 pilot tasks from SWE-bench Verified, picked by `scripts/select_complex_tasks.py` with the eligibility rules and seed in that script and in `config.toml` (`[sets.complex]`).
   - **Eligible tasks** are rated "1-4 hours" or ">4 hours", or rated "15 min – 1 hour" with a gold patch that changes at least 30 source lines or touches at least 2 source files.
-  - **Repositories:** Django and sympy, every version in SWE-bench Verified. Each task runs in its own SWE-bench environment image.
+  - **Repositories:** every Python repository in SWE-bench Verified except matplotlib (its images are too large for the study machine) and those with no eligible task (flask, requests), every version. Each task runs in its own SWE-bench environment image.
   - **Selection:** every eligible task is used.
 
   | Repository | Versions | Pilot | Main | Also run at *present* |
   |---|---|---|---|---|
-  | django | 3.0–4.2 | 10 | 27 | 21 of the 42 main tasks, drawn at random across both repositories |
-  | sympy | 1.0–1.10 | 0 | 15 | |
+  | django | 3.0–4.2 | 10 | 27 | 16 |
+  | sympy | 1.0–1.10 | 0 | 15 | 7 |
+  | sphinx | 3.1–7.2 | 0 | 9 | 2 |
+  | astropy | 3.1–5.1 | 0 | 6 | 4 |
+  | pytest | 5.1–7.2 | 0 | 5 | 1 |
+  | xarray | 0.12–2022.06 | 0 | 3 | 3 |
+  | pylint | 2.14–3.0 | 0 | 3 | 2 |
+  | scikit-learn | 0.20–1.3 | 0 | 2 | 1 |
+  | seaborn | 0.12 | 0 | 1 | 0 |
+  | **Total** | | **10** | **71** | **36**, drawn at random across all main tasks |
 
   - **Why not the simple set:** the first-draft task set (`scripts/select_simple_tasks.py`: tasks rated under one hour, 1–2 changed files) gave no regressions in any condition in the pilot, so it cannot test H1 or H2 (§7).
-  - **Why the pilot is all Django:** the pilot tasks were drawn before sympy was added. Sympy tasks are all in main.
+  - **Why the pilot is all Django:** the pilot tasks were drawn before the other repositories were added. Their tasks are all in main.
+  - **Why so many repositories:** the pilot's regressions clustered on 2 of 10 tasks, so the number of tasks matters more for power than repeats (§7). The set was first Django and sympy (42 main tasks), then extended to every eligible task.
   - Every selected task's gold patch must resolve under our grading pipeline. A task whose gold patch does not resolve, or whose regression baseline cannot be built, is dropped before the main run and listed here.
 - **Agent isolation.**
   - The agent works on a copy of the repository whose git history is replaced by a single base commit, so the real fix can't be found in the history.
@@ -36,7 +45,7 @@ Does asking an AI coding agent to write characterization tests before changing c
 - **Coverage levels.**
   - *Removed*: test modules (`tests.py`, `test*.py`) among the files modified by the task's reference test patch are deleted from the agent's working copy. Test support files in that patch (`tests/runtests.py`, a test app's `models.py`) are kept, so the remaining tests still run.
   - *Present*: the repository's tests are left as they are.
-  - All 42 main tasks are run at *removed*. A random 21 of them are also run at *present*, under conditions A and B only.
+  - All 71 main tasks are run at *removed*. A random 36 of them are also run at *present*, under conditions A and B only.
 - **Conditions.** Defined by the prompts in `prompts/`. Every run shares one Claude Code session and a total budget of 60 turns, except A′.
   - **A:** one call that fixes the issue.
   - **A′:** one call that explores and verifies thoroughly, with a turn limit of 23: B's mean total turns in the complex-set pilot (22.7 over 20 runs).
@@ -45,7 +54,7 @@ Does asking an AI coding agent to write characterization tests before changing c
     - *Gate:* the harness undoes any phase-1 changes other than `test_characterization*.py` files and files inside new `test_characterization*` directories (for example a Django test app with its own models), then runs those tests on the unchanged code. If none exist or any fail, the agent gets the failure output once and a chance to fix the tests.
     - *Phase 2:* the agent makes the change and reruns its characterization tests.
   - **C:** like B, but phase 1 also writes `SPEC.md`, and phase 2 checks the spec's acceptance criteria.
-- **Repeats.** 3 runs per cell: 42 × 4 × 3 = 504 runs at *removed* and 21 × 2 × 3 = 126 at *present*, 630 runs in total.
+- **Repeats.** 3 runs per cell: 71 × 4 × 3 = 852 runs at *removed* and 36 × 2 × 3 = 216 at *present*, 1,068 runs in total.
 - **Agent.** Claude Code at one fixed version, with one fixed model, run in headless mode. Tool permissions allow file reads and edits in the workspace and `./t` (commands run inside the task container) only.
 - **Run order.** Grouped by environment image for disk reasons. Within an image, the order of conditions and repeats is randomized with the fixed seed.
 
@@ -60,6 +69,12 @@ The agent never sees the evaluation tests.
   |---|---|
   | django | the whole Django test suite |
   | sympy | `bin/test` on the top-level subpackage of every source file the gold patch changes (for `sympy/physics`, the subpackage one level down), plus each removed test file outside those subpackages |
+  | astropy | `pytest` on the subpackage of every source file the gold patch changes (for `astropy/io`, one level down), plus removed test files outside them |
+  | sphinx, pytest, pylint, seaborn | the whole test suite with `pytest` |
+  | xarray | 9 core test files (`test_dataset`, `test_dataarray`, `test_variable`, `test_merge`, `test_combine`, `test_concat`, `test_computation`, `test_indexing`, `test_groupby`) plus the removed test files |
+  | scikit-learn | the test directories of every subpackage the gold patch or the removed tests touch |
+
+  The pytest-based suites use SWE-bench's own command and log parser, and continue past test modules that fail to import (some old astropy test modules use `np.int`, which the images' numpy no longer has); such modules have no stable tests.
 
   Sympy results are keyed by file and test name, because sympy test names repeat across files. Each sympy test has a 60-second limit (`bin/test --timeout=60`); a test that exceeds it counts as not passing, so tests that slow on the original code are not stable.
 
@@ -89,7 +104,7 @@ The agent never sees the evaluation tests.
 ## 5. Analysis
 - **Model.** Mixed-effects logistic regression, `outcome ~ condition * coverage + (1 | task)`, fitted separately for regression and for success. The task is the unit of analysis, and repeated runs are nested within tasks.
 - **H1.** Contrasts B − A and B − A′ at *removed*. Holm correction across the two, α = 0.05.
-- **H2.** The B × coverage interaction term, estimated only on the 21 tasks run at both levels.
+- **H2.** The B × coverage interaction term, estimated only on the 36 tasks run at both levels.
 - **H3.** One-sided 95% CI for the difference in success, B − A. B is non-inferior if the lower bound is above −5 percentage points.
 - **Robustness.** Per-task paired comparison of regression rates, B against A, using a Wilcoxon signed-rank test.
 - **Missing runs.** Runs that crash, or stop because Claude Code hit a usage limit, are re-run. They are not counted as failures. The number of re-runs is reported per condition.
@@ -113,6 +128,7 @@ The agent never sees the evaluation tests.
   - The A′ turn limit.
   - Usage per run, which gives the main-run schedule.
   - Final sample size: if the observed variance means the main design can't detect a 15-point difference in regression rate with 80% power, the task count is increased within the usage budget.
+    - *As applied:* A's regression rate was 10%, so a 15-point drop is impossible. In a simulation with regressions on about 20% of tasks, 42 tasks × 3 runs had about 32% power to detect a halving (10% → 5%) and 70% for 10% → 2%. The task count was raised to every eligible task: about 65% and 95% at 71 tasks.
 - **What it does not change.** Hypotheses stay as written above.
 
 ### Pilot history (deviations from the first draft)
@@ -152,3 +168,4 @@ The agent never sees the evaluation tests.
   | Mean turns (SD) | 11.9 (6.4) | 22.7 (5.2) | 25.0 (5.3) |
 
   All 5 regressions are on django-13121 and 16263, and no regressing run resolved its task.
+- **Task set extended** (2026-11-01). The pilot gave no sign of an effect, and its regressions clustered on 2 of 10 tasks. The main set was extended from 42 tasks (Django and sympy) to 71, adding every eligible task from the other Python repositories, each with its own fixed suite (§4). The pilot is unchanged.
