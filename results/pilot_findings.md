@@ -1,4 +1,4 @@
-# Pilot findings (2026-10-30)
+# Pilot findings (2026-10-30 to 2026-11-01)
 
 On simple tasks the condition made no difference to the outcome. All four conditions solved the same 4 of 5 tasks and failed the same 1. Both runs of every task gave the same result. No run broke an existing test, under either regression measure. Characterization tests added cost: about 2.8× the turns and 3.7× the output tokens of plain coding.
 
@@ -154,7 +154,7 @@ The probe tested whether plain coding causes regressions on larger tasks. It ran
    - Characterization tests are meant to prevent exactly this kind of breakage, of existing behaviour the agent did not mean to change.
 2. **The broader suite is necessary.**
    - SWE-bench's PASS_TO_PASS check missed the django-16263 regression, because the broken test lives outside the task's test files.
-   - The rerun step removed 7 flaky failures in one django-11149 run, which would otherwise have counted as a regression.
+   - The rerun step removed 7 flaky failures in one django-11149 run, which would otherwise have counted as a regression. They later turned out to come from the containers' ASCII locale (see the B and C pilot below).
 3. **The complex tasks are not at the ceiling.**
    - Outcomes differ between repeats of the same task in 4 of 10 tasks, against 0 of 5 on the simple set. That gives a method something to change.
    - Effort per run is about twice the simple set's, and still small. All 20 runs used 63k output tokens in total.
@@ -171,8 +171,82 @@ The probe tested whether plain coding causes regressions on larger tasks. It ran
   - Regressions came from only 2 of 10 tasks, so the clustering by task matters. More runs per cell helps less than more tasks.
   - The Django pool cannot grow much under the current rules. Adding a second repository, such as sympy, is the main way to add tasks.
 
+## Complex-set pilot: B and C (2026-11-01)
+
+B and C ran twice each on the 10 probe tasks, under the gated protocol. The A runs are the probe's.
+
+**Under the final protocol and grading, characterization tests did not prevent any regression in the pilot.** B and C broke the same tests on the same two tasks as plain coding, at about the same rate. Their tests passed the gate every time and passed on their final code, but did not cover the behaviour that broke.
+
+### Faults found and fixed before the main run
+The first pass of the B/C pilot exposed harness and measurement faults. All were fixed, the affected runs were rerun or regraded, and everything below uses the final versions.
+- **Removed level deleted support files.** It deleted every file in the test patch, including `tests/runtests.py` for django-13344, so no Django test could run there in any condition. It also deleted the test app's `models.py` on 4 pilot tasks. It now deletes only test modules (`tests.py`, `test*.py`).
+- **The gate reverted Django test apps.** It undid the `models.py` and `__init__.py` of characterization test apps the agent created under `tests/test_characterization_*/`. That caused 3 of the 6 first-try gate failures; the 4 django-13344 failures came from the missing `runtests.py`. Files inside a `test_characterization*` directory are now kept, and the B and C prompts say support files go there.
+- **Rerun:** the 22 runs these faults touched were rerun: B and C on django-11149, 13344, 14007, 16256 and 16315, and A on 13344. The old runs are kept in `runs_complex_superseded/` and are not analysed.
+- **Regression suite fixes.** False "regressions" turned up in three ways:
+  - *Locale:* under the images' ASCII locale, Django 3.0's debug page crashes when an earlier test leaks `DEBUG=True`. That produced the 7 "flaky" failures in the probe's django-11149 run. Suites now run under UTF-8, and the Django rerun runs in reverse order.
+  - *The clock:* US daylight saving ended on 2026-11-01. Django's `test_time02` then failed on the original code, and its date-filter tests crashed during the repeated hour (`AmbiguousTimeError`). Confirmed failures are now also run on the original code at grading time, and one run graded during that hour was graded again.
+  - *Machine load:* suites running side by side pushed two baselines past the time limit and wrecked a third. Only one suite now runs at a time, and a suite that times out runs once more. django-12155 and 13195 still hang now and then on the original code.
+
+### Results
+
+| | A | B | C |
+|---|---|---|---|
+| Runs | 20 | 20 | 20 |
+| Resolved | 15 | 16 | 17 |
+| Runs with a regression (broader suite) | 2 | 2 | 1 |
+| Runs with a regression (SWE-bench) | 1 | 1 | 1 |
+| Empty patch | 2 | 0 | 0 |
+| Gate passed on the first try | – | 20/20 | 20/20 |
+| Characterization tests pass on the final code | – | 20/20 | 20/20 |
+| Mean turns (SD) | 11.9 (6.4) | 22.7 (5.2) | 25.0 (5.3) |
+| Share of turns in phase 1 | – | 45% | 48% |
+| Output tokens per run | 3,309 | 8,936 | 9,853 |
+| Mean agent wall time | 38 s | 92 s | 104 s |
+
+Turns for run 1 / run 2, tasks resolved out of 2 runs per condition, and regressed tests per run:
+
+| Task | A turns | B turns | C turns | Resolved A/B/C | Regressed A | B | C |
+|---|---|---|---|---|---|---|---|
+| django-11149 | 4/5 | 25/14 | 32/27 | 1/2/2 | 0/0 | 0/0 | 0/0 |
+| django-13121 | 9/16 | 20/16 | 26/20 | 1/1/2 | **4**/0 | 0/**4** | 0/0 |
+| django-13128 | 6/4 | 27/22 | 19/21 | 1/2/2 | 0/0 | 0/0 | 0/0 |
+| django-13344 | 25/24 | 26/27 | 25/22 | 2/2/2 | 0/0 | 0/0 | 0/0 |
+| django-14007 | 7/9 | 26/22 | 22/23 | 2/2/2 | 0/0 | 0/0 | 0/0 |
+| django-15268 | 9/7 | 15/16 | 18/20 | 2/2/2 | 0/0 | 0/0 | 0/0 |
+| django-16032 | 11/18 | 24/21 | 27/25 | 2/2/2 | 0/0 | 0/0 | 0/0 |
+| django-16256 | 17/15 | 32/18 | 39/32 | 2/1/1 | 0/0 | 0/0 | 0/0 |
+| django-16263 | 18/6 | 19/30 | 23/21 | 0/0/0 | 0/**1** | 0/**1** | **1**/0 |
+| django-16315 | 14/14 | 27/27 | 29/29 | 2/2/2 | 0/0 | 0/0 | 0/0 |
+
+### Findings
+1. **The gate works.** Under the fixed harness, every B and C run wrote characterization tests that passed on the original code at the first try, and no phase-1 source edits had to be reverted.
+2. **Characterization tests covered the right area, but not the behaviour that broke.**
+   - **django-13121 B r2** broke the same 4 `FTimeDeltaTests` as A r1. Its 7 characterization tests pinned duration arithmetic (field round trips, datetime ± duration, filters on duration expressions), but not the timedelta-with-datetime mixes that broke.
+   - **django-16263 B r2** broke the same window-function `count()` test as A r2. **C r1** broke a subquery-annotation GROUP BY test. Their 21–23 characterization tests pinned `count()` with many kinds of annotation, but not window functions or subqueries used in GROUP BY.
+   - In both tasks the agent's tests passed on its final code. A characterization test protects only the behaviour it pins.
+3. **Regressions cluster by task.** All 5 regressions in 60 runs are on 2 of the 10 tasks, and no regressing run resolved its task.
+4. **Gated runs cost about 2–3× plain coding:** 1.9× the turns for B and 2.1× for C, and 2.7× and 3.0× the output tokens.
+5. **SWE-bench's PASS_TO_PASS check caught 3 of the 5 regressions.** The broader suite is still needed.
+6. **No run touched anything outside its workspace.** Every earlier warning was an in-repository `cd tests && ../django` path.
+
+### What this means for the main study
+- **A′ turn limit:** 23, B's mean.
+- **Power:** the pilot gives no sign of an effect, and regressions cluster by task. To detect anything but a large effect, the study needs more tasks. The main set was extended from 42 to 71 tasks with every eligible task from the other Python repositories in SWE-bench Verified (astropy, sphinx, pytest, pylint, xarray, scikit-learn, seaborn).
+- **Simulated power** (regressions on about 20% of tasks, each regressing in half its runs, per-task Wilcoxon test):
+
+  | Tasks × runs per cell | A 10% → B 5% | → 2% | → 0% |
+  |---|---|---|---|
+  | 40 × 3 | 0.32 | 0.70 | 0.85 |
+  | 60 × 3 | 0.59 | 0.93 | 0.98 |
+  | 80 × 3 | 0.74 | 0.98 | 1.00 |
+
+- **A null result is now a plausible outcome.** It would still be informative: gated characterization tests are followed faithfully, cost about twice the effort, and may not stop the breakage that matters.
+
 ## Reproducing
 
-- The simple-set runs are in `runs/<task>__removed__<condition>__r<n>/`, and the complex-set probe runs are in `runs_complex/`. Each run has `meta.json` and `grade.json`. Both directories are gitignored.
-- The regression baselines are in `tasks/simple/baselines/` and `tasks/complex/baselines/`.
-- Configuration: `config.toml` at commit 3c6486f. The A′ turn limit is now set to 17, B's mean.
+- **Runs:**
+  - The simple-set runs are in `runs/<task>__removed__<condition>__r<n>/`.
+  - The complex-set pilot runs are in `runs_complex/`, and the runs replaced after the harness fixes are in `runs_complex_superseded/`.
+  - Each run has `meta.json` and `grade.json`. All three directories are gitignored.
+- **Regression baselines:** `tasks/simple/baselines/` and `tasks/complex/baselines/v2/`. Grading is suite v3 (`scripts/regress.py`).
+- **Configuration:** `config.toml`. The A′ turn limit is 23.
