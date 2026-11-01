@@ -49,6 +49,9 @@ BASELINES = TASKS / "baselines" / f"v{BASELINE_VERSION}"
 SUITE_VERSION = 3
 SUITE_LOCK = WORK / "suite.lock"
 SUITE_ENV = ["-e", "LANG=C.UTF-8", "-e", "LC_ALL=C.UTF-8"]
+# The images' setuptools vendors typeguard, whose pytest11 entry point breaks the in-process
+# pytest runs of pytest's own suite (old addini rejects type="string"): 1,286 false failures on 5787.
+REPO_ENV = {"pytest-dev/pytest": ["-e", "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1"]}
 RERUN_FLAGS = {"django/django": "--reverse"}
 SUITE_TIMEOUT_S = 30 * 60
 PASSED = TestStatus.PASSED.value
@@ -195,7 +198,7 @@ def _run_suite(task, patch, label, rerun):
         cmd = SUITES[task["repo"]].format(targets=targets(task))
         if rerun and task["repo"] in RERUN_FLAGS:
             cmd += " " + RERUN_FLAGS[task["repo"]]
-        p = subprocess.Popen(["docker", "exec", *SUITE_ENV, "-w", "/testbed", name, "bash", "-c",
+        p = subprocess.Popen(["docker", "exec", *SUITE_ENV, *REPO_ENV.get(task["repo"], []), "-w", "/testbed", name, "bash", "-c",
                               f"source /opt/miniconda3/bin/activate testbed && "
                               f"timeout -k 30 {SUITE_TIMEOUT_S} {cmd}"],
                              text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)

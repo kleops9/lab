@@ -74,7 +74,7 @@ The agent never sees the evaluation tests.
   | xarray | 9 core test files (`test_dataset`, `test_dataarray`, `test_variable`, `test_merge`, `test_combine`, `test_concat`, `test_computation`, `test_indexing`, `test_groupby`) plus the removed test files |
   | scikit-learn | the test directories of every subpackage the gold patch or the removed tests touch |
 
-  The pytest-based suites use SWE-bench's own command and log parser, and continue past test modules that fail to import (some old astropy test modules use `np.int`, which the images' numpy no longer has); such modules have no stable tests.
+  The pytest-based suites use SWE-bench's own command and log parser, and continue past test modules that fail to import (some old astropy test modules use `np.int`, which the images' numpy no longer has); such modules have no stable tests. Pytest's own suite runs with `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1`: the images' setuptools ships a pytest plugin that older pytest versions reject, which otherwise breaks every in-process pytest run once setuptools is imported (1,286 false failures on the original code of pytest-5787).
 
   Sympy results are keyed by file and test name, because sympy test names repeat across files. Each sympy test has a 60-second limit (`bin/test --timeout=60`); a test that exceeds it counts as not passing, so tests that slow on the original code are not stable.
 
