@@ -6,6 +6,7 @@ Usage:
 """
 
 import argparse
+import fnmatch
 import json
 import sys
 import time
@@ -88,6 +89,7 @@ def main():
     ap.add_argument("--baselines", action="store_true", help="build the extended-suite baseline for every task")
     ap.add_argument("--regrade-ext", action="store_true", help="add extended-regression results to graded runs")
     ap.add_argument("--force", action="store_true", help="with --regrade-ext: also redo results from an older suite version")
+    ap.add_argument("--runs", nargs="+", metavar="GLOB", help="with --regrade-ext: only runs whose id matches one of these")
     ap.add_argument("--repo", help="with --baselines: only this repository, e.g. sympy/sympy")
     ap.add_argument("--remove-images", action="store_true", help="delete each task image when done (saves disk, costs re-downloads)")
     args = ap.parse_args()
@@ -110,6 +112,8 @@ def main():
 
     if args.regrade_ext:
         for d in sorted(RUNS.iterdir()):
+            if args.runs and not any(fnmatch.fnmatch(d.name, g) for g in args.runs):
+                continue
             g = add_ext(d.name, args.force) if (d / "meta.json").exists() else None
             if g:
                 print(d.name, g.get("ext_status"), "regression" if g.get("ext_regression") else "ok",
