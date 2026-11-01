@@ -9,14 +9,25 @@ This module runs a wider, fixed suite per repository against the original tests:
       so flaky tests and tests the real fix intentionally changes are excluded.
   per run:
       agent patch once; any stable test that does not pass is re-run once with the whole
-      suite (Django: in reverse order), and only tests failing both times count as regressions.
+      suite (Django: in reverse order). Tests failing both times are checked against the
+      original code, run again now: a test that fails there too broke because of the date or
+      the environment, not the patch, and does not count. The rest are regressions.
 
 Suites run with a UTF-8 locale. The images leave LANG unset, so Python falls back to ASCII; Django
 3.0 then crashes rendering its debug page (technical_500.html has UTF-8 characters) whenever an
 earlier test in the same worker leaked DEBUG=True. Which tests share a worker varies between runs,
 so this showed up as random failures, twice in a row in one pilot run. The reverse-order rerun
 keeps other test-order effects from repeating.
+
+The base control exists because some tests depend on the current date: Django's test_time02
+compares against now() in America/Chicago and started failing on base code when US daylight
+saving ended (2026-11-01), after the baselines were built.
+
+Only one suite runs at a time on the machine (a file lock), whichever process starts it: suites
+running side by side slowed each other past the time limit and made timing-sensitive tests fail.
 """
+
+import fcntl
 
 import hashlib
 import json
@@ -26,12 +37,15 @@ import subprocess
 from swebench.harness.constants import TestStatus
 from swebench.harness.log_parsers import PARSER_REGISTRY
 
-from common import RUNS, TASKS, load_dataset_rows, sh
+from common import RUNS, TASKS, WORK, load_dataset_rows, sh
 
 # Bump when the suite environment changes; baselines from another version are not comparable.
 # v1: ASCII locale, same-order rerun (simple set, complex probe). v2: UTF-8, reverse-order rerun.
-SUITE_VERSION = 2
-BASELINES = TASKS / "baselines" / f"v{SUITE_VERSION}"
+BASELINE_VERSION = 2
+BASELINES = TASKS / "baselines" / f"v{BASELINE_VERSION}"
+# Bump when grading changes (regrade with grade.py --regrade-ext --force). v3: base control.
+SUITE_VERSION = 3
+SUITE_LOCK = WORK / "suite.lock"
 SUITE_ENV = ["-e", "LANG=C.UTF-8", "-e", "LC_ALL=C.UTF-8"]
 RERUN_FLAGS = {"django/django": "--reverse"}
 SUITE_TIMEOUT_S = 30 * 60
@@ -127,6 +141,13 @@ def run_suite(task, patch, label, rerun=False):
     The time limit runs inside the container (timeout signals the suite's whole process group);
     snap confinement blocks signals from a host-side timeout to the docker client. If that ever
     fails, the container is removed from outside, which ends the exec."""
+    SUITE_LOCK.parent.mkdir(parents=True, exist_ok=True)
+    with SUITE_LOCK.open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)  # released when the file closes
+        return _run_suite(task, patch, label, rerun)
+
+
+def _run_suite(task, patch, label, rerun):
     name = "cht-reg-" + hashlib.sha1(f"{task['instance_id']}:{label}".encode()).hexdigest()[:12]
     sh("docker", "rm", "-f", name, check=False)
     sh("docker", "run", "-d", "--name", name, "--network", "none", task["image"], "sleep", "infinity")
@@ -171,7 +192,7 @@ def baseline(task):
     base1, base2, golds = runs["base1"], runs["base2"], runs["gold"]
     stable = sorted(t for t, s in base1.items() if s == PASSED and base2.get(t) == PASSED
                     and golds.get(t) == PASSED)
-    out = {"instance_id": task["instance_id"], "suite_version": SUITE_VERSION, "targets": targets(task),
+    out = {"instance_id": task["instance_id"], "suite_version": BASELINE_VERSION, "targets": targets(task),
            "n_tests_base": len(base1), "n_stable": len(stable),
            "flaky": sorted(t for t in base1 if (base1[t] == PASSED) != (base2.get(t) == PASSED)),
            "changed_by_gold": sorted(t for t, s in base1.items() if s == PASSED and base2.get(t) == PASSED
@@ -202,9 +223,16 @@ def regressions(task, patch, rid):
         confirmed = [t for t in failing if second.get(t) != PASSED]
         flaky = sorted(set(failing) - set(confirmed))
         log += "\n\n==== rerun ====\n" + log2
+    env_failed = []
+    if confirmed:
+        base, log3, _ = run_suite(task, "", f"{rid}:base")
+        env_failed = [t for t in confirmed if base.get(t) != PASSED]
+        confirmed = [t for t in confirmed if base.get(t) == PASSED]
+        log += "\n\n==== original code ====\n" + log3
     (RUNS / rid / "regression_suite.log").write_text(log[-2_000_000:])
     # a suite that hangs on the agent's patch leaves later stable tests unrun, so they count as
     # failing; ext_timed_out marks such runs for the analysis
     return {"ext_status": "graded", "ext_regression": bool(confirmed), "ext_failed": confirmed,
-            "ext_n_failed": len(confirmed), "ext_flaky": flaky, "ext_n_stable": b["n_stable"],
+            "ext_n_failed": len(confirmed), "ext_flaky": flaky, "ext_env_failed": env_failed,
+            "ext_n_stable": b["n_stable"],
             "ext_timed_out": timed_out, "ext_suite_version": SUITE_VERSION}
