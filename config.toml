@@ -4,7 +4,7 @@
 claude_bin = "~/.local/bin/claude"  # official build; the claude-code snap is unofficial and cannot run ./t
 model = "claude-sonnet-5-5"         # exact ID reported by the first pilot run; never change
 max_turns_default = 60            # A, B, C
-max_turns_matched = 0             # A′; B's mean total turns in the complex-set pilot (0 = not yet set; the simple set's was 17)
+max_turns_matched = 23  # A′: B's mean total turns in the complex-set pilot (22.7, 20 runs, final protocol)
 
 [design]
 seed = 20261030

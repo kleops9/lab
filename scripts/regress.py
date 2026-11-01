@@ -23,6 +23,8 @@ The base control exists because some tests depend on the current date: Django's 
 compares against now() in America/Chicago and started failing on base code when US daylight
 saving ended (2026-11-01), after the baselines were built.
 
+A suite that hits the time limit is run once more before its result counts (see run_suite).
+
 Only one suite runs at a time on the machine (a file lock), whichever process starts it: suites
 running side by side slowed each other past the time limit and made timing-sensitive tests fail.
 """
@@ -142,9 +144,18 @@ def run_suite(task, patch, label, rerun=False):
     snap confinement blocks signals from a host-side timeout to the docker client. If that ever
     fails, the container is removed from outside, which ends the exec."""
     SUITE_LOCK.parent.mkdir(parents=True, exist_ok=True)
-    with SUITE_LOCK.open("w") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)  # released when the file closes
-        return _run_suite(task, patch, label, rerun)
+    # A suite that hits the time limit runs once more: the suites of django-12155 and 13195
+    # hang now and then on the original code (about half of their runs), and a hang leaves the
+    # later tests unrun. A patch that really hangs the suite hangs it both times.
+    earlier = ""
+    for attempt in (1, 2):
+        with SUITE_LOCK.open("w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)  # released when the file closes
+            results, log, timed_out = _run_suite(task, patch, f"{label}:try{attempt}", rerun)
+        if not timed_out:
+            break
+        earlier += log[-20_000:] + "\n\n==== timed out; running the suite again ====\n\n"
+    return results, earlier + log, timed_out
 
 
 def _run_suite(task, patch, label, rerun):

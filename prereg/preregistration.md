@@ -34,15 +34,15 @@ Does asking an AI coding agent to write characterization tests before changing c
   - Commands run in a container with no network access.
   - The agent can't read the task files, other runs or the web.
 - **Coverage levels.**
-  - *Removed*: test files modified by the task's reference test patch are deleted from the agent's working copy.
+  - *Removed*: test modules (`tests.py`, `test*.py`) among the files modified by the task's reference test patch are deleted from the agent's working copy. Test support files in that patch (`tests/runtests.py`, a test app's `models.py`) are kept, so the remaining tests still run.
   - *Present*: the repository's tests are left as they are.
   - All 42 main tasks are run at *removed*. A random 21 of them are also run at *present*, under conditions A and B only.
 - **Conditions.** Defined by the prompts in `prompts/`. Every run shares one Claude Code session and a total budget of 60 turns, except A′.
   - **A:** one call that fixes the issue.
-  - **A′:** one call that explores and verifies thoroughly, with a turn limit equal to B's mean total turns in the pilot.
+  - **A′:** one call that explores and verifies thoroughly, with a turn limit of 23: B's mean total turns in the complex-set pilot (22.7 over 20 runs).
   - **B:** two phases with a harness gate between them.
     - *Phase 1:* the agent writes characterization tests only, with no source edits.
-    - *Gate:* the harness undoes any phase-1 changes other than `test_characterization*` files, then runs those tests on the unchanged code. If none exist or any fail, the agent gets the failure output once and a chance to fix the tests.
+    - *Gate:* the harness undoes any phase-1 changes other than `test_characterization*.py` files and files inside new `test_characterization*` directories (for example a Django test app with its own models), then runs those tests on the unchanged code. If none exist or any fail, the agent gets the failure output once and a chance to fix the tests.
     - *Phase 2:* the agent makes the change and reruns its characterization tests.
   - **C:** like B, but phase 1 also writes `SPEC.md`, and phase 2 checks the spec's acceptance criteria.
 - **Repeats.** 3 runs per cell: 42 × 4 × 3 = 504 runs at *removed* and 21 × 2 × 3 = 126 at *present*, 630 runs in total.
@@ -63,8 +63,12 @@ The agent never sees the evaluation tests.
 
   Sympy results are keyed by file and test name, because sympy test names repeat across files. Each sympy test has a 60-second limit (`bin/test --timeout=60`); a test that exceeds it counts as not passing, so tests that slow on the original code are not stable.
 
+  - **Environment:** every suite runs in a fresh, network-less container from the task image, with a UTF-8 locale and a 30-minute limit. Only one suite runs on the machine at a time. A suite that hits the time limit runs once more before its result counts.
   - **Baseline per task:** the suite runs twice on the original code and once with the gold patch. *Stable tests* are those that pass in all three runs, which excludes flaky tests and tests the real fix intentionally changes.
-  - **A regression:** a stable test that fails with the agent's patch, and fails again when the suite is rerun.
+  - **A regression:** a stable test that
+    1. fails with the agent's patch,
+    2. fails again when the suite is rerun with the patch (Django: in reverse order, so test-order effects do not repeat), and
+    3. passes when the suite is run on the original code at grading time. A test that fails there too broke because of the date or the environment, not the patch, and is recorded separately.
   - **Secondary outcome:** the number of regressed tests.
 - **SWE-bench PASS_TO_PASS regression** (secondary): at least one hidden PASS_TO_PASS test fails. This only covers the test files in the task's reference test patch, so breakage elsewhere in the module goes unseen. The pilot found none.
 - **Protocol fidelity** (B and C only).
@@ -128,3 +132,23 @@ The agent never sees the evaluation tests.
   - **Decision:** the main study moved to the complex set.
   - **Sympy:** added as a second repository for power and generality. Clustering of regressions by task makes more tasks worth more than more repeats.
 - **The A′ turn limit** is re-derived from the complex-set pilot's B runs. The simple-set value of 17 turns does not carry over.
+- **Complex-set pilot, B and C** (2026-10-31 to 11-01, 40 runs). Faults found and fixed before any main-run data:
+  - **Removed level:** it deleted every file in the test patch, including `tests/runtests.py` for django-13344 (no Django test could run in that workspace) and test apps' `models.py` for 8 Django tasks. It now deletes only test modules.
+  - **Gate:** it reverted the `models.py` and `__init__.py` of test apps the agent created under `tests/test_characterization_*/`. Files inside such a directory are now kept, and the B and C prompts say support files go there.
+  - **Rerun:** the 22 runs these faults touched (B and C on django-11149, 13344, 14007, 16256 and 16315, and A on 13344) were rerun under the fixed harness. The old runs are archived and not analysed.
+- **Regression suite changes** found while grading the pilot. Every complex-set run was regraded under the final version.
+  - **v2:** UTF-8 locale. Under the images' ASCII default, Django 3.0's debug page crashed whenever an earlier test leaked `DEBUG=True`, which showed up as random failures. The Django confirmation rerun also moved to reverse order.
+  - **v3:** the base control (condition 3 above). Django's `test_time02` depends on `now()` in America/Chicago and failed on the original code after US daylight saving ended on 2026-11-01. Django's date-filter tests also crash during the repeated hour (`AmbiguousTimeError`), and one run graded in that hour was graded again.
+  - **One suite at a time:** suites running side by side pushed baselines past the time limit and wrecked one (2,753 spurious flaky tests).
+  - **One retry on timeout:** the suites of django-12155 and 13195 hang now and then on the original code, in about half their runs.
+- **Pilot result** under the final protocol and grading, 20 runs per condition:
+
+  | | A | B | C |
+  |---|---|---|---|
+  | Resolved | 15 | 16 | 17 |
+  | Runs with a regression (broader suite) | 2 | 2 | 1 |
+  | Runs with a regression (SWE-bench) | 1 | 1 | 1 |
+  | Gate passed on the first try | – | 20/20 | 20/20 |
+  | Mean turns (SD) | 11.9 (6.4) | 22.7 (5.2) | 25.0 (5.3) |
+
+  All 5 regressions are on django-13121 and 16263, and no regressing run resolved its task.
