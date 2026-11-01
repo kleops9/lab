@@ -22,8 +22,10 @@ max_repos = 3                     # one version (one environment image) per repo
 exclude_repos = ["matplotlib/matplotlib"]  # very large images
 runs = "runs"                     # run logs, patches, agent JSON output
 
-[sets.complex]                    # scripts/select_complex_tasks.py; larger Django and sympy changes
-repos = ["django/django", "sympy/sympy"]  # every version; regression suites fixed in regress.py
+[sets.complex]                    # scripts/select_complex_tasks.py; larger changes
+# every version; regression suites fixed in regress.py. matplotlib is left out (very large images).
+repos = ["django/django", "sympy/sympy", "astropy/astropy", "sphinx-doc/sphinx", "pytest-dev/pytest",
+         "pylint-dev/pylint", "pydata/xarray", "scikit-learn/scikit-learn", "mwaskom/seaborn"]
 pilot_repos = ["django/django"]   # the probe ran before sympy was added; keeps its draw unchanged
 min_gold_lines = 30               # "15 min - 1 hour" tasks qualify with this many changed lines...
 min_src_files = 2                 # ...or this many source files; tasks rated 1 hour+ always qualify

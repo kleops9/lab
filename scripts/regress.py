@@ -63,7 +63,16 @@ SUITES = {
     # passing, so a test that is that slow on the original code is left out of the stable set.
     "sympy/sympy": "env PYTHONWARNINGS='ignore::UserWarning,ignore::SyntaxWarning' "
                    "bin/test -C --verbose --timeout=60 {targets}",
+    # the rest use SWE-bench's own test command (sphinx's tox env only wraps pytest) and its log
+    # parser; pytest's own suite keeps the cache plugin, which its tests exercise
+    "astropy/astropy": "pytest -rA -p no:cacheprovider {targets}",
+    "sphinx-doc/sphinx": "pytest -rA -p no:cacheprovider {targets}",
+    "pytest-dev/pytest": "pytest -rA {targets}",
+    "pylint-dev/pylint": "pytest -rA -p no:cacheprovider {targets}",
+    "mwaskom/seaborn": "pytest --no-header -rA -p no:cacheprovider {targets}",
 }
+WHOLE_SUITE = {"sphinx-doc/sphinx": "tests", "pytest-dev/pytest": "testing", "pylint-dev/pylint": "tests",
+               "mwaskom/seaborn": "tests"}
 
 SYMPY_FILE = re.compile(r"^(sympy/\S+\.py)\[\d+\]")
 SYMPY_TEST = re.compile(r"^(test_\w+) (\S+)")
@@ -102,6 +111,19 @@ def targets(task):
     repo = task["repo"]
     if repo == "django/django":
         return ""  # the whole Django test suite
+    if repo in WHOLE_SUITE:
+        return WHOLE_SUITE[repo]
+    if repo == "astropy/astropy":
+        # like sympy: the subpackage of every changed source file (astropy/io one level further),
+        # plus removed test files outside those subpackages; the whole astropy suite is too slow
+        pkgs = set()
+        for f in task["src_files"]:
+            parts = f.split("/")
+            if parts[0] == "astropy" and len(parts) > 2:
+                depth = 3 if parts[1] == "io" and len(parts) > 3 else 2
+                pkgs.add("/".join(parts[:depth]))
+        files = {f for f in task["removed_test_files"] if not any(f.startswith(p + "/") for p in pkgs)}
+        return " ".join(sorted(pkgs | files))
     if repo == "pydata/xarray":
         # the full xarray suite takes ~8 min; the core files take ~1 min and cover the data model
         files = set(XARRAY_CORE) | {f for f in task["removed_test_files"] if f.startswith("xarray/tests/")}
