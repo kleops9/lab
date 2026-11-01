@@ -337,9 +337,13 @@ def audit_paths(path, ws):
                 p = m.group(0)
                 if not (p.startswith(str(ws)) or p.startswith("/tmp/")):  # container /tmp is HOME
                     hits.append(f"{block['name']}: {p}")
-            # relative paths with ".." only count if they climb above the repository root
-            for m in re.finditer(r"(?<![\w./-])[\w./-]*\.\./[\w./-]*", text):
-                if os.path.normpath(m.group(0)).startswith(".."):
+            # relative paths with ".." only count if they climb above the repository root, from the
+            # root and from every relative directory the same command cds into (`cd tests && ../x`)
+            raw = "\n".join(str(v) for v in block.get("input", {}).values())  # unescaped newlines
+            bases = ["."] + [d for d in re.findall(r"\bcd\s+([\w./-]+)", raw)
+                             if not d.startswith("/") and not os.path.normpath(d).startswith("..")]
+            for m in re.finditer(r"(?<![\w./-])[\w./-]*\.\./[\w./-]*", raw):
+                if all(os.path.normpath(os.path.join(b, m.group(0))).startswith("..") for b in bases):
                     hits.append(f"{block['name']}: {m.group(0)}")
     return sorted(set(hits))
 
