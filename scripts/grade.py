@@ -11,7 +11,7 @@ import sys
 import time
 
 from common import ROOT, RUNS, TASKS, ensure_image, load_tasks, read_json, remove_image, sh
-from regress import baseline, regressions
+from regress import SUITE_VERSION, baseline, regressions
 
 DATASET = TASKS / "dataset.jsonl"
 EVAL_LOGS = ROOT / "logs" / "run_evaluation"
@@ -67,12 +67,14 @@ def grade_run(rid):
     return result
 
 
-def add_ext(rid):
-    """Add the extended-regression outcome to a run graded before it existed."""
+def add_ext(rid, force=False):
+    """Add the extended-regression outcome to a graded run that lacks it, or (force) that has it
+    from an older suite version."""
     d = RUNS / rid
     g = read_json(d / "grade.json")
-    if g is None or "ext_status" in g:
+    if g is None or ("ext_status" in g and (not force or g.get("ext_suite_version") == SUITE_VERSION)):
         return None
+    g = {k: v for k, v in g.items() if not k.startswith("ext_")}
     meta = read_json(d / "meta.json")
     g.update(regressions(task_of(meta["instance_id"]), (d / "patch_graded.diff").read_text(), rid))
     (d / "grade.json").write_text(json.dumps(g, indent=2))
@@ -85,12 +87,14 @@ def main():
     ap.add_argument("--split", choices=["pilot", "main"])
     ap.add_argument("--baselines", action="store_true", help="build the extended-suite baseline for every task")
     ap.add_argument("--regrade-ext", action="store_true", help="add extended-regression results to graded runs")
+    ap.add_argument("--force", action="store_true", help="with --regrade-ext: also redo results from an older suite version")
+    ap.add_argument("--repo", help="with --baselines: only this repository, e.g. sympy/sympy")
     ap.add_argument("--remove-images", action="store_true", help="delete each task image when done (saves disk, costs re-downloads)")
     args = ap.parse_args()
 
     if args.baselines:
         for t in load_tasks():
-            if args.split and t["split"] != args.split:
+            if (args.split and t["split"] != args.split) or (args.repo and t["repo"] != args.repo):
                 continue
             ensure_image(t["image"])
             t0 = time.time()
@@ -106,7 +110,7 @@ def main():
 
     if args.regrade_ext:
         for d in sorted(RUNS.iterdir()):
-            g = add_ext(d.name) if (d / "meta.json").exists() else None
+            g = add_ext(d.name, args.force) if (d / "meta.json").exists() else None
             if g:
                 print(d.name, g.get("ext_status"), "regression" if g.get("ext_regression") else "ok",
                       g.get("ext_failed", [])[:5], flush=True)

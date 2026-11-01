@@ -9,7 +9,13 @@ This module runs a wider, fixed suite per repository against the original tests:
       so flaky tests and tests the real fix intentionally changes are excluded.
   per run:
       agent patch once; any stable test that does not pass is re-run once with the whole
-      suite, and only tests failing both times count as regressions.
+      suite (Django: in reverse order), and only tests failing both times count as regressions.
+
+Suites run with a UTF-8 locale. The images leave LANG unset, so Python falls back to ASCII; Django
+3.0 then crashes rendering its debug page (technical_500.html has UTF-8 characters) whenever an
+earlier test in the same worker leaked DEBUG=True. Which tests share a worker varies between runs,
+so this showed up as random failures, twice in a row in one pilot run. The reverse-order rerun
+keeps other test-order effects from repeating.
 """
 
 import hashlib
@@ -22,7 +28,12 @@ from swebench.harness.log_parsers import PARSER_REGISTRY
 
 from common import RUNS, TASKS, load_dataset_rows, sh
 
-BASELINES = TASKS / "baselines"
+# Bump when the suite environment changes; baselines from another version are not comparable.
+# v1: ASCII locale, same-order rerun (simple set, complex probe). v2: UTF-8, reverse-order rerun.
+SUITE_VERSION = 2
+BASELINES = TASKS / "baselines" / f"v{SUITE_VERSION}"
+SUITE_ENV = ["-e", "LANG=C.UTF-8", "-e", "LC_ALL=C.UTF-8"]
+RERUN_FLAGS = {"django/django": "--reverse"}
 SUITE_TIMEOUT_S = 30 * 60
 PASSED = TestStatus.PASSED.value
 
@@ -109,7 +120,7 @@ def targets(task):
     return " ".join(sorted(out))
 
 
-def run_suite(task, patch, label):
+def run_suite(task, patch, label, rerun=False):
     """Run the suite in a fresh, network-less container from the task image. Returns
     ({test: status}, log, timed_out).
 
@@ -126,7 +137,9 @@ def run_suite(task, patch, label):
             if p.returncode != 0:
                 raise RuntimeError(f"patch does not apply: {p.stderr[-500:]}")
         cmd = SUITES[task["repo"]].format(targets=targets(task))
-        p = subprocess.Popen(["docker", "exec", "-w", "/testbed", name, "bash", "-c",
+        if rerun and task["repo"] in RERUN_FLAGS:
+            cmd += " " + RERUN_FLAGS[task["repo"]]
+        p = subprocess.Popen(["docker", "exec", *SUITE_ENV, "-w", "/testbed", name, "bash", "-c",
                               f"source /opt/miniconda3/bin/activate testbed && "
                               f"timeout -k 30 {SUITE_TIMEOUT_S} {cmd}"],
                              text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
@@ -158,7 +171,7 @@ def baseline(task):
     base1, base2, golds = runs["base1"], runs["base2"], runs["gold"]
     stable = sorted(t for t, s in base1.items() if s == PASSED and base2.get(t) == PASSED
                     and golds.get(t) == PASSED)
-    out = {"instance_id": task["instance_id"], "targets": targets(task),
+    out = {"instance_id": task["instance_id"], "suite_version": SUITE_VERSION, "targets": targets(task),
            "n_tests_base": len(base1), "n_stable": len(stable),
            "flaky": sorted(t for t in base1 if (base1[t] == PASSED) != (base2.get(t) == PASSED)),
            "changed_by_gold": sorted(t for t, s in base1.items() if s == PASSED and base2.get(t) == PASSED
@@ -175,7 +188,8 @@ def regressions(task, patch, rid):
     """Extended-regression outcome for one agent patch."""
     b = baseline(task)
     if not patch.strip():
-        return {"ext_status": "empty_patch", "ext_regression": False, "ext_failed": [], "ext_n_stable": b["n_stable"]}
+        return {"ext_status": "empty_patch", "ext_regression": False, "ext_failed": [], "ext_n_stable": b["n_stable"],
+                "ext_suite_version": SUITE_VERSION}
     try:
         first, log, timed_out = run_suite(task, patch, f"{rid}:1")
     except RuntimeError as e:
@@ -183,7 +197,7 @@ def regressions(task, patch, rid):
     failing = [t for t in b["stable"] if first.get(t) != PASSED]
     confirmed, flaky = failing, []
     if failing:
-        second, log2, timed_out2 = run_suite(task, patch, f"{rid}:2")
+        second, log2, timed_out2 = run_suite(task, patch, f"{rid}:2", rerun=True)
         timed_out = timed_out or timed_out2
         confirmed = [t for t in failing if second.get(t) != PASSED]
         flaky = sorted(set(failing) - set(confirmed))
@@ -193,4 +207,4 @@ def regressions(task, patch, rid):
     # failing; ext_timed_out marks such runs for the analysis
     return {"ext_status": "graded", "ext_regression": bool(confirmed), "ext_failed": confirmed,
             "ext_n_failed": len(confirmed), "ext_flaky": flaky, "ext_n_stable": b["n_stable"],
-            "ext_timed_out": timed_out}
+            "ext_timed_out": timed_out, "ext_suite_version": SUITE_VERSION}
