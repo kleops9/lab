@@ -177,3 +177,6 @@ The agent never sees the evaluation tests.
   - **pytest:** pytest's own suite now runs with plugin autoload off (§4). Its first baselines had about 900 stable tests on the three pytest 5.x tasks; with the fix they have 2,098–2,217.
   - **sympy-16597:** its first baseline build timed out while other suites ran alongside it. Rebuilt on its own, it has 2,682 stable tests.
   - No task was dropped: all 71 main tasks have a baseline.
+
+## Deviations after freezing
+- **2026-11-02, grading of crashed test runs** (code fix, no change to the protocol). With one agent patch (django-10554 B r2, main run 98 of 1,068), Django's test runner crashed inside a FAIL_TO_PASS test, so SWE-bench reported no test results although the patch applied, and `grade.py` stopped the main run. Such a run now gets status `tests_crashed`: not resolved, and SWE-bench regression unknown (`None`), because the PASS_TO_PASS tests never ran. The primary regression outcome (the broader suite) is unaffected; for this run it found none in 11,752 stable tests.

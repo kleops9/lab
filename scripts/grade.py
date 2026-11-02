@@ -39,6 +39,12 @@ def summarize(report, patch):
                 "f2p_failed": None, "p2p_failed": 0}
     if report is None:
         return {"status": "harness_error"}  # includes patches that do not apply; see grade.log
+    if "tests_status" not in report:
+        # SWE-bench found no trustworthy results although the patch applied, e.g. the test
+        # runner crashed with the patch (django-10554). Not resolved; whether PASS_TO_PASS tests
+        # broke is unknown, since they did not run (the broader suite still measures regressions).
+        return {"status": "tests_crashed", "resolved": False, "regression": None,
+                "f2p_failed": None, "p2p_failed": None}
     ts = report["tests_status"]
     p2p_failed = ts["PASS_TO_PASS"]["failure"]
     return {
