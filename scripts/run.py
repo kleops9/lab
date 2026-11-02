@@ -204,6 +204,20 @@ def check_claude_bin():
     return path
 
 
+def merge_results(prev, ev):
+    if prev is None:
+        return ev
+    merged = dict(ev)
+    merged["num_turns"] = (prev.get("num_turns") or 0) + (ev.get("num_turns") or 0)
+    merged["total_cost_usd"] = (prev.get("total_cost_usd") or 0) + (ev.get("total_cost_usd") or 0)
+    usage = dict(prev.get("usage") or {})
+    for k, v in (ev.get("usage") or {}).items():
+        usage[k] = usage.get(k, 0) + v if isinstance(v, (int, float)) else v
+    merged["usage"] = usage
+    merged["n_results"] = prev.get("n_results", 1) + 1
+    return merged
+
+
 def parse_lines(lines):
     init, result, tool_uses = {}, None, Counter()
     for line in lines:
@@ -212,9 +226,11 @@ def parse_lines(lines):
         except json.JSONDecodeError:
             continue
         if ev.get("type") == "system" and ev.get("subtype") == "init":
-            init = ev
+            init = init or ev
         elif ev.get("type") == "result":
-            result = ev
+            # A background task the agent started can wake it after its final answer, giving a
+            # second result event in the same call: count the turns, usage and cost of all of them.
+            result = merge_results(result, ev)
         elif ev.get("type") == "assistant":
             for block in ev.get("message", {}).get("content", []):
                 if block.get("type") == "tool_use":
