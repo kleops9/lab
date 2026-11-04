@@ -99,7 +99,10 @@ def start_container(run, ws):
                             stderr=subprocess.STDOUT).returncode
         out.seek(0)
         text = out.read()
-    if rc != 0 or text.strip() != "ok":
+    # the last line only: some images print a harmless startup warning on every python call
+    # (pylint-8898: a stale distutils-precedence.pth), which the grading environment has too
+    if rc != 0 or text.strip().splitlines()[-1:] != ["ok"]:
+        sh("docker", "rm", "-f", name, check=False)
         raise RuntimeError(f"container smoke test failed (rc={rc}): {text[-500:]}")
     return name
 
