@@ -99,9 +99,10 @@ def start_container(run, ws):
                             stderr=subprocess.STDOUT).returncode
         out.seek(0)
         text = out.read()
-    # the last line only: some images print a harmless startup warning on every python call
-    # (pylint-8898: a stale distutils-precedence.pth), which the grading environment has too
-    if rc != 0 or text.strip().splitlines()[-1:] != ["ok"]:
+    # an "ok" line anywhere: some images print a harmless startup warning on every python call
+    # (pylint-8898: a stale distutils-precedence.pth), which the grading environment has too;
+    # it goes to stderr, so it can land before or after "ok"
+    if rc != 0 or "ok" not in [l.strip() for l in text.splitlines()]:
         sh("docker", "rm", "-f", name, check=False)
         raise RuntimeError(f"container smoke test failed (rc={rc}): {text[-500:]}")
     return name
@@ -245,12 +246,17 @@ def parse_lines(lines):
     return init, result, tool_uses
 
 
-LIMIT = re.compile(r"usage limit|rate limit|limit reached|resets? at|out of (extra )?usage", re.I)
+# Claude Code 2.1.301 says "You've hit your session limit · resets 2am (Europe/Amsterdam)",
+# which the older wording below missed: 291 main runs on 2026-11-05 were logged as crashed.
+LIMIT = re.compile(r"usage limit|rate limit|session limit|weekly limit|hit your .{0,20}limit"
+                   r"|limit reached|resets? (at )?\d|resets? at|out of (extra )?usage", re.I)
 
 
 def classify(rc, stderr, result):
     if result is None:
         return "limited" if LIMIT.search(stderr or "") else "crashed"
+    if result.get("api_error") == "usage_limit_reached" or result.get("api_error_status") == 429:
+        return "limited"
     if result.get("is_error") and result.get("subtype") != "error_max_turns":
         text = str(result.get("result", "")) + (stderr or "")
         return "limited" if LIMIT.search(text) else "crashed"
