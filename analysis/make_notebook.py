@@ -179,9 +179,27 @@ code("df.groupby(['level', 'condition'], observed=True).n_env_failed.agg(['sum',
 code("S.reruns_table(df)")
 
 md("""
+### Blind review (§6)
+80 successful runs at *removed* (20 per condition), scored 1–5 on four criteria by a Claude reviewer (all
+80, one fresh call each) and by the author (a random 40), both blind to condition. Agreement: weighted
+Cohen's kappa (quadratic weights). Packets and rubric: `review/`.
+""")
+code("""
+import review_stats as R
+claude, author = R.load_scores("claude"), R.load_scores("author")
+if claude is None:
+    print("not scored yet: run review/run_claude_review.py, and fill in review/scores_author.csv")
+else:
+    print(len(claude), "packets scored by Claude;", 0 if author is None else len(author), "by the author")
+    display(R.by_condition(claude))
+    if author is not None:
+        display(R.agreement(claude, author))
+        display(R.by_condition(author))
+""")
+
+md("""
 ### Not yet in this notebook
 - Cyclomatic complexity change (radon) and duplicated lines added: need the original source files from the task images.
-- Blind review scores (§6): packets not yet scored.
 """)
 
 nb = nbf.v4.new_notebook(cells=cells, metadata={"kernelspec": {"name": "python3", "display_name": "Python 3", "language": "python"}})

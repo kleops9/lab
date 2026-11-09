@@ -61,3 +61,11 @@ TASK_SET=complex .venv/bin/python analysis/collect.py   # results/runs.csv and r
 .venv/bin/python analysis/test_glmm.py                  # checks the mixed-model implementation
 .venv/bin/python analysis/make_notebook.py              # writes and runs analysis/analysis.ipynb
 ```
+
+## Blind review
+Packets are in `review/packets/` (built by `review/build_packets.py`), and the rubric is in `review/rubric.md`. Run IDs are never written down; the analysis re-derives them from the seed, so reviewers stay blind as long as they don't run `key()`.
+```bash
+.venv/bin/python review/run_claude_review.py --limit 1   # Claude reviewer: one packet first (uses Claude usage)
+.venv/bin/python review/run_claude_review.py             # the other 79; resumable, stops at usage limits
+```
+The author scores the 40 packets listed in `review/author_ids.txt` by filling in `review/scores_author.csv` (1–5 per criterion, plus an optional note), then re-runs `analysis/make_notebook.py`.
