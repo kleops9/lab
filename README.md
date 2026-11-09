@@ -12,7 +12,8 @@ This experiment tests whether asking an AI coding agent to write characterizatio
 | `tasks/<set>/baselines/` | Broader-suite regression baselines, one per task. |
 | `runs/<run-id>/` | Simple set, per run: prompt, transcript, `meta.json`, patches, `grade.json`. |
 | `runs_complex/<run-id>/` | The same for the complex set. |
-| `results/` | Written-up findings, such as `pilot_findings.md`. |
+| `analysis/` | The statistical analysis: `collect.py` (run folders → `results/runs.csv`), `glmm.py` (mixed logistic model) with its tests, `stats.py`, and `analysis.ipynb`, built by `make_notebook.py`. |
+| `results/` | Written-up findings (`pilot_findings.md`, `main_findings.md`), `runs.csv` (one row per main run) and figures. |
 | `logs/run_evaluation/` | SWE-bench harness logs. |
 | `~/chartests-work/` | Temporary workspace for the current run, deleted afterwards. |
 
@@ -52,3 +53,11 @@ Other commands:
 - `grade.py` re-grades any finished runs that are missing a grade.
 - `grade.py --gold --split main` checks the main tasks' environments before the main run.
 - `grade.py --baselines --split main` builds the broader-suite regression baselines. It uses no Claude usage.
+
+## Analysis
+Uses no Claude usage. From the repo root:
+```bash
+TASK_SET=complex .venv/bin/python analysis/collect.py   # results/runs.csv and results/reruns.csv
+.venv/bin/python analysis/test_glmm.py                  # checks the mixed-model implementation
+.venv/bin/python analysis/make_notebook.py              # writes and runs analysis/analysis.ipynb
+```
