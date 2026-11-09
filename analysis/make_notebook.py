@@ -199,9 +199,9 @@ code("S.reruns_table(df)")
 
 md("""
 ### Blind review (§6)
-80 successful runs at *removed* (20 per condition), scored 1–5 on four criteria by a Claude reviewer (all
-80, one fresh call each) and by the author (a random 40), both blind to condition. Agreement: weighted
-Cohen's kappa (quadratic weights). Packets and rubric: `review/`.
+80 successful runs at *removed* (20 per condition), scored 1–5 on four criteria by a Claude reviewer
+(one fresh call each), blind to condition. The author's scoring of 40 packets was dropped (2026-11-09
+deviation), so no agreement is reported. Packets and rubric: `review/`.
 """)
 code("""
 import review_stats as R

@@ -67,6 +67,20 @@ These comparisons were not pre-registered as tests, and their p-values are not c
 - **Cost of characterization tests:** B used 2.1× A's turns, 2.8× its output tokens and 3.4× its notional API cost; C used 2.3×, 3.4× and 4.0×.
 - **Change size and complexity:** similar across conditions, with a median of 11–15 changed lines and about 1.4–1.6 files. Within tasks, against A at *removed*, B's patches added 1.3 more substantive lines and 0.34 more cyclomatic complexity (p = 0.02), and C's added 2.5 lines and 0.63 complexity (p < 0.001). C also added 0.7 more duplicated lines (p = 0.01). All agent patches were smaller than the reference fixes, which add a median of 14 substantive lines and 2 complexity points.
 
+## Blind review
+
+A fresh `claude-sonnet-5-5` call scored each of 80 successful patches at *removed* (20 per condition, drawn at random), blind to condition, from 1 to 5 on four criteria (`review/rubric.md`). The author's planned scoring of 40 of them was dropped (see the 2026-11-09 deviation), so there is no agreement measure, and this result is exploratory.
+
+| Mean score (1–5) | A | A′ | B | C | Kruskal–Wallis p |
+|---|---|---|---|---|---|
+| Correctness of intent | 4.40 | 4.35 | 4.20 | 4.45 | 0.77 |
+| Minimality | 4.55 | 4.05 | 4.15 | 3.85 | 0.15 |
+| Readability | 4.20 | 3.90 | 3.85 | 4.10 | 0.36 |
+| Consistency | 4.25 | 4.10 | 4.10 | 4.20 | 0.95 |
+| Total (4–20) | 17.4 | 16.4 | 16.3 | 16.6 | 0.66 |
+
+No condition differed from the others on any criterion. The scores sit near the top of the scale: 76% of the 320 scores are 4 or 5, none is 1, and only 10 are 2. That leaves little room to separate conditions, and with 20 patches each only large differences would show. C's low minimality is in line with the code metrics, where C added the most lines, but it is not significant here.
+
 ## Caveats
 
 - **Power:** the pre-registered power estimate assumed regressions on about 20% of tasks that vary between runs. Here 21% of tasks regressed at all, but only 13% varied, so modest effects of B cannot be ruled out. The confidence interval for B − A includes reductions of up to 88% in the odds of a regression, as well as a 57% increase.
@@ -74,7 +88,4 @@ These comparisons were not pre-registered as tests, and their p-values are not c
 - **One model, one agent:** all runs used Claude Code with `claude-sonnet-5-5`.
 - **The A′ limit** was looser than intended, because Claude Code counts model replies while the pilot measured `num_turns`. A′ still used less effort than B in both units. See the 2026-11-09 deviation.
 - **Counts of regressed tests:** missing for 7 Django runs whose test runner crashed. Their yes/no regression outcome is kept.
-
-## Still to do
-
-- Blind review of 80 successful patches: a Claude session scores all 80 and the author scores 40, both blind to condition. The packets and scripts are ready in `review/`.
+- **Blind review:** the only reviewer is the model that wrote the patches, so it may favour them, and nobody checked its scores against a human reviewer.

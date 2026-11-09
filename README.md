@@ -68,4 +68,4 @@ Packets are in `review/packets/` (built by `review/build_packets.py`), and the r
 .venv/bin/python review/run_claude_review.py --limit 1   # Claude reviewer: one packet first (uses Claude usage)
 .venv/bin/python review/run_claude_review.py             # the other 79; resumable, stops at usage limits
 ```
-The author scores the 40 packets listed in `review/author_ids.txt` by filling in `review/scores_author.csv` (1–5 per criterion, plus an optional note), then re-runs `analysis/make_notebook.py`.
+The plan also had the author score the 40 packets in `review/author_ids.txt` (`review/scores_author.csv`). That scoring was dropped (see the 2026-11-09 deviation in the pre-registration), so the results rest on the Claude reviewer alone. `analysis/make_notebook.py` reports agreement only if `review/scores_author.csv` has scores.
