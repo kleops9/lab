@@ -65,7 +65,7 @@ These comparisons were not pre-registered as tests, and their p-values are not c
 - **The thorough-exploration prompt (A′)** solved the most tasks. Within-task odds ratio against A: 5.4 (p < 0.001); against B: 3.2 (p = 0.003). Its regressions were also lower than A's (odds ratio 0.24, p = 0.03). It used 28% more turns than A, but well under B's effort.
 - **Protocol fidelity:** 97% of B runs passed the gate on the first try, and all of them after the retry; all C runs passed on the first try. The harness reverted phase-1 source edits in 3 B runs (1.4%).
 - **Cost of characterization tests:** B used 2.1× A's turns, 2.8× its output tokens and 3.4× its notional API cost; C used 2.3×, 3.4× and 4.0×.
-- **Change size:** similar across conditions, with a median of 11–15 changed lines and about 1.4–1.6 files.
+- **Change size and complexity:** similar across conditions, with a median of 11–15 changed lines and about 1.4–1.6 files. Within tasks, against A at *removed*, B's patches added 1.3 more substantive lines and 0.34 more cyclomatic complexity (p = 0.02), and C's added 2.5 lines and 0.63 complexity (p < 0.001). C also added 0.7 more duplicated lines (p = 0.01). All agent patches were smaller than the reference fixes, which add a median of 14 substantive lines and 2 complexity points.
 
 ## Caveats
 
@@ -77,5 +77,4 @@ These comparisons were not pre-registered as tests, and their p-values are not c
 
 ## Still to do
 
-- Cyclomatic complexity change and duplicated lines added. These need the original source files from the task images.
-- Blind review of 80 successful patches: a Claude session scores all 80 and the author scores 40, both blind to condition.
+- Blind review of 80 successful patches: a Claude session scores all 80 and the author scores 40, both blind to condition. The packets and scripts are ready in `review/`.

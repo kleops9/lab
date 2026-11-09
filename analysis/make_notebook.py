@@ -170,6 +170,25 @@ md("### Change size (graded source patch)")
 code("S.change_size_table(df)")
 
 md("""
+### Complexity and duplication (secondary)
+From `analysis/code_metrics.py`: each graded patch applied to the original files (from GitHub at the base
+commit). *Complexity change*: total radon cyclomatic complexity of the patched `.py` files minus the
+originals'. *Duplicated lines added*: substantive added lines (at least 12 characters, not a comment or a
+bare keyword) that occur at least once more in the patched file. The reference (gold) patches are shown
+as a yardstick.
+""")
+code("""
+dm = S.code_metrics(df)
+display(S.code_metrics_table(dm))
+gold = S.gold_code_metrics(df.task.unique())
+gold[["cc_delta", "substantive_lines_added", "dup_lines_added"]].agg(["mean", "median"]).rename_axis("gold patches, 71 tasks")
+""")
+code("""
+# exploratory: within-task differences against A at removed (linear mixed model, random intercept per task)
+pd.concat({c: S.mixed_linear(dm, c) for c in ("cc_delta", "dup_lines_added", "substantive_lines_added")}, axis=1)
+""")
+
+md("""
 ### Environment failures and re-runs
 `n_env_failed`: stable tests that failed with the patch and also on the original code at grading time
 (recorded, not counted as regressions). Re-runs: attempts that did not finish (crash, usage limit,
@@ -197,10 +216,7 @@ else:
         display(R.by_condition(author))
 """)
 
-md("""
-### Not yet in this notebook
-- Cyclomatic complexity change (radon) and duplicated lines added: need the original source files from the task images.
-""")
+
 
 nb = nbf.v4.new_notebook(cells=cells, metadata={"kernelspec": {"name": "python3", "display_name": "Python 3", "language": "python"}})
 ExecutePreprocessor(timeout=1800, kernel_name="python3").preprocess(nb, {"metadata": {"path": str(HERE)}})

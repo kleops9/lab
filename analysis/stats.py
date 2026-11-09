@@ -223,3 +223,39 @@ def task_patterns(df, outcome="regression", level="removed"):
     d = df[df.level == level]
     t = d.groupby(["task", "condition"], observed=True)[outcome].sum().unstack()
     return t[t.sum(axis=1) > 0]
+
+
+# ------------------------------------------------------------------ code metrics (secondary)
+def code_metrics(df):
+    cm = pd.read_csv(ROOT / "results" / "code_metrics.csv")
+    return df.merge(cm, on="run")
+
+
+def code_metrics_table(d):
+    g = d.groupby(["level", "condition"], observed=True)
+    return pd.DataFrame({
+        "complexity change (mean)": g.cc_delta.mean(),
+        "complexity change (median)": g.cc_delta.median(),
+        "substantive lines added": g.substantive_lines_added.mean(),
+        "duplicated lines added": g.dup_lines_added.mean(),
+        "runs with any duplicated line": g.dup_lines_added.apply(lambda s: (s > 0).mean()),
+    })
+
+
+def gold_code_metrics(tasks):
+    """The same metrics for the reference (gold) patches of the given tasks, as a yardstick."""
+    import json
+    import code_metrics as M
+    rows = {json.loads(l)["instance_id"]: json.loads(l) for l in (ROOT / "tasks/complex/dataset.jsonl").open()}
+    return pd.DataFrame([{"task": t, **M.run_metrics(rows[t]["patch"], rows[t]["repo"], rows[t]["base_commit"])}
+                         for t in tasks])
+
+
+def mixed_linear(d, col, level="removed"):
+    """Exploratory: col ~ condition + (1 | task), linear mixed model (statsmodels), A as reference."""
+    import statsmodels.formula.api as smf
+    x = d[d.level == level].assign(cond=lambda t: t.condition.astype(str).replace({"A′": "Aprime"}))
+    res = smf.mixedlm(f"{col} ~ C(cond, Treatment('A'))", x, groups=x.task).fit(reml=True)
+    t = pd.DataFrame({"estimate": res.fe_params, "se": res.bse_fe, "p": res.pvalues[res.fe_params.index]})
+    t.index = [i.replace("C(cond, Treatment('A'))[T.", "").replace("]", "").replace("Aprime", "A′") for i in t.index]
+    return t

@@ -7,3 +7,4 @@ logs/
 runs_pilot1/
 runs_complex/
 runs_complex_superseded/
+.cache/
