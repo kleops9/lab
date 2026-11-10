@@ -1,0 +1,60 @@
+{
+  "kind": "tests",
+  "instance_id": "django__django-15268",
+  "dirs": [
+    "django/db/migrations/operations"
+  ],
+  "attempt": 1,
+  "started": "2026-11-09T17:25:02",
+  "gate_pass_first": true,
+  "reverted": [],
+  "status": "done",
+  "returncode": 0,
+  "wall_s": 71,
+  "stderr_tail": "",
+  "model": "claude-sonnet-5-5",
+  "tools_available": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "tool_uses": {
+    "Bash:./t": 3,
+    "Bash:cat": 1,
+    "Write": 1,
+    "Edit": 2
+  },
+  "num_turns": 8,
+  "replies": 5,
+  "usage": {
+    "input_tokens": 10,
+    "cache_creation_input_tokens": 21757,
+    "cache_read_input_tokens": 68320,
+    "output_tokens": 11383
+  },
+  "total_tokens": 101470,
+  "subtype": "success",
+  "notional_cost_usd": 0.20771,
+  "phases": [
+    {
+      "phase": "tests",
+      "status": "done",
+      "num_turns": 8,
+      "replies": 5,
+      "subtype": "success",
+      "wall_s": 71
+    }
+  ],
+  "outside_paths": [],
+  "files": [
+    "tests/migrations/test_characterization_operations.py"
+  ],
+  "test_files": [
+    "tests/migrations/test_characterization_operations.py"
+  ],
+  "lines": 235,
+  "chars": 11741
+}

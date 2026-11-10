@@ -1,0 +1,62 @@
+{
+  "kind": "tests",
+  "instance_id": "django__django-16256",
+  "dirs": [
+    "django/contrib/contenttypes",
+    "django/db/models/fields"
+  ],
+  "attempt": 1,
+  "started": "2026-11-09T17:31:11",
+  "gate_pass_first": true,
+  "reverted": [],
+  "status": "done",
+  "returncode": 0,
+  "wall_s": 85,
+  "stderr_tail": "",
+  "model": "claude-sonnet-5-5",
+  "tools_available": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "tool_uses": {
+    "Bash:./t": 6,
+    "Bash:mkdir": 1,
+    "Write": 3
+  },
+  "num_turns": 11,
+  "replies": 8,
+  "usage": {
+    "input_tokens": 16,
+    "cache_creation_input_tokens": 19359,
+    "cache_read_input_tokens": 129301,
+    "output_tokens": 10395
+  },
+  "total_tokens": 159071,
+  "subtype": "success",
+  "notional_cost_usd": 0.19434810000000002,
+  "phases": [
+    {
+      "phase": "tests",
+      "status": "done",
+      "num_turns": 11,
+      "replies": 8,
+      "subtype": "success",
+      "wall_s": 85
+    }
+  ],
+  "outside_paths": [],
+  "files": [
+    "tests/test_characterization_ct/__init__.py",
+    "tests/test_characterization_ct/models.py",
+    "tests/test_characterization_ct/tests.py"
+  ],
+  "test_files": [
+    "tests/test_characterization_ct/tests.py"
+  ],
+  "lines": 238,
+  "chars": 9400
+}

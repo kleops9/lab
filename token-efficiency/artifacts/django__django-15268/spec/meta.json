@@ -1,0 +1,52 @@
+{
+  "kind": "spec",
+  "instance_id": "django__django-15268",
+  "dirs": [
+    "django/db/migrations/operations"
+  ],
+  "started": "2026-11-09T17:23:40",
+  "status": "done",
+  "returncode": 0,
+  "wall_s": 60,
+  "stderr_tail": "",
+  "model": "claude-sonnet-5-5",
+  "tools_available": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "tool_uses": {
+    "Bash:./t": 4,
+    "Grep": 1,
+    "Read": 7,
+    "Write": 1
+  },
+  "num_turns": 14,
+  "replies": 7,
+  "usage": {
+    "input_tokens": 14,
+    "cache_creation_input_tokens": 42841,
+    "cache_read_input_tokens": 184295,
+    "output_tokens": 7053
+  },
+  "total_tokens": 234203,
+  "subtype": "success",
+  "notional_cost_usd": 0.2603515,
+  "phases": [
+    {
+      "phase": "spec",
+      "status": "done",
+      "num_turns": 14,
+      "replies": 7,
+      "subtype": "success",
+      "wall_s": 60
+    }
+  ],
+  "outside_paths": [],
+  "reverted": [],
+  "words": 1479,
+  "chars": 12568
+}

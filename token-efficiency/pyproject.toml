@@ -1,0 +1,25 @@
+[project]
+name = "token-efficiency-lab"
+version = "0.1.0"
+description = "Do specs or characterization tests written beforehand make AI coding agents use fewer tokens?"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "swebench>=4.0",
+    "datasets>=3.0",
+    "unidiff>=0.7",
+    "pandas>=2.2",
+    "radon>=6.0",
+    "statsmodels>=0.14",
+]
+
+[tool.uv]
+package = false
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",
+    "jupyter>=1.1.1",
+    "matplotlib>=3.11.2",
+    "nbconvert>=7.17.2",
+    "nbformat>=5.11.1",
+]
