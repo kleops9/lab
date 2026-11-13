@@ -55,7 +55,7 @@ Analysis: `analysis/analysis.ipynb`. Plan: `prereg/preregistration.md`, includin
 | sphinx-8551 | 0 | 1 | 1 | 0 |
 | django-11087, sphinx-9229 | 0 | 0 | 0 | 1 |
 
-On the 6 tasks that always regress, every condition breaks the same tests. Two examples: pytest-5787 always breaks `test_unserialization_failure`, which expects a RuntimeError that the agents' fixes no longer raise; astropy-13398 always misses a 1e-7 tolerance in `test_gcrs_altaz_bothroutes`. Characterization tests did not catch these breaks, either because the agent pinned other behaviour or because it changed the behaviour on purpose.
+On the 6 tasks that always regress, every condition breaks the same tests. Two examples: pytest-5787 always breaks `test_unserialization_failure`, which expects a RuntimeError that the agents' fixes no longer raise; astropy-13398 always misses a 1e-7 tolerance in `test_gcrs_altaz_bothroutes`. Characterization tests did not catch these breaks, or any others. In all 51 B and C runs at *removed* that caused a regression, the agent's own characterization tests passed on its final code (`char_pass_final` in `results/runs.csv`). So either the tests never pinned the behaviour that broke, or the agent judged the change intended and updated the test, as phase 2 allows.
 
 ## Exploratory results
 
