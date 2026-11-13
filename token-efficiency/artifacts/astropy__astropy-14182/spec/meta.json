@@ -1,0 +1,52 @@
+{
+  "kind": "spec",
+  "instance_id": "astropy__astropy-14182",
+  "dirs": [
+    "astropy/io/ascii"
+  ],
+  "started": "2026-11-10T18:51:06",
+  "status": "done",
+  "returncode": 0,
+  "wall_s": 71,
+  "stderr_tail": "",
+  "model": "claude-sonnet-5-5",
+  "tools_available": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "tool_uses": {
+    "Bash:./t": 4,
+    "Grep": 5,
+    "Read": 8,
+    "Write": 1
+  },
+  "num_turns": 19,
+  "replies": 9,
+  "usage": {
+    "input_tokens": 18,
+    "cache_creation_input_tokens": 46542,
+    "cache_read_input_tokens": 241886,
+    "output_tokens": 7963
+  },
+  "total_tokens": 296409,
+  "subtype": "success",
+  "notional_cost_usd": 0.2900226,
+  "phases": [
+    {
+      "phase": "spec",
+      "status": "done",
+      "num_turns": 19,
+      "replies": 9,
+      "subtype": "success",
+      "wall_s": 71
+    }
+  ],
+  "outside_paths": [],
+  "reverted": [],
+  "words": 1449,
+  "chars": 11360
+}

@@ -1,0 +1,53 @@
+{
+  "kind": "spec",
+  "instance_id": "astropy__astropy-13398",
+  "dirs": [
+    "astropy/coordinates/builtin_frames"
+  ],
+  "started": "2026-11-10T16:43:11",
+  "status": "done",
+  "returncode": 0,
+  "wall_s": 66,
+  "stderr_tail": "",
+  "model": "claude-sonnet-5-5",
+  "tools_available": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "tool_uses": {
+    "Bash:./t": 9,
+    "Read": 1,
+    "Grep": 2,
+    "Write": 1,
+    "Edit": 2
+  },
+  "num_turns": 16,
+  "replies": 12,
+  "usage": {
+    "input_tokens": 24,
+    "cache_creation_input_tokens": 33914,
+    "cache_read_input_tokens": 267300,
+    "output_tokens": 8974
+  },
+  "total_tokens": 310212,
+  "subtype": "success",
+  "notional_cost_usd": 0.25217399999999995,
+  "phases": [
+    {
+      "phase": "spec",
+      "status": "done",
+      "num_turns": 16,
+      "replies": 12,
+      "subtype": "success",
+      "wall_s": 66
+    }
+  ],
+  "outside_paths": [],
+  "reverted": [],
+  "words": 1374,
+  "chars": 11721
+}

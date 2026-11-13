@@ -1,0 +1,51 @@
+{
+  "kind": "spec",
+  "instance_id": "sphinx-doc__sphinx-9229",
+  "dirs": [
+    "sphinx/ext/autodoc"
+  ],
+  "started": "2026-11-12T17:43:13",
+  "status": "done",
+  "returncode": 0,
+  "wall_s": 57,
+  "stderr_tail": "",
+  "model": "claude-sonnet-5-5",
+  "tools_available": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "tool_uses": {
+    "Bash:./t": 9,
+    "Write": 1,
+    "Edit": 1
+  },
+  "num_turns": 12,
+  "replies": 11,
+  "usage": {
+    "input_tokens": 22,
+    "cache_creation_input_tokens": 26719,
+    "cache_read_input_tokens": 224990,
+    "output_tokens": 7138
+  },
+  "total_tokens": 258869,
+  "subtype": "success",
+  "notional_cost_usd": 0.20079899999999998,
+  "phases": [
+    {
+      "phase": "spec",
+      "status": "done",
+      "num_turns": 12,
+      "replies": 11,
+      "subtype": "success",
+      "wall_s": 57
+    }
+  ],
+  "outside_paths": [],
+  "reverted": [],
+  "words": 1172,
+  "chars": 10639
+}

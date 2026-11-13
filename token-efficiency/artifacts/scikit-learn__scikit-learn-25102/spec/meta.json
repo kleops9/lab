@@ -1,0 +1,51 @@
+{
+  "kind": "spec",
+  "instance_id": "scikit-learn__scikit-learn-25102",
+  "dirs": [
+    "sklearn",
+    "sklearn/feature_selection"
+  ],
+  "started": "2026-11-12T11:24:21",
+  "status": "done",
+  "returncode": 0,
+  "wall_s": 130,
+  "stderr_tail": "",
+  "model": "claude-sonnet-5-5",
+  "tools_available": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "tool_uses": {
+    "Bash:./t": 14,
+    "Write": 2
+  },
+  "num_turns": 17,
+  "replies": 13,
+  "usage": {
+    "input_tokens": 26,
+    "cache_creation_input_tokens": 44489,
+    "cache_read_input_tokens": 327218,
+    "output_tokens": 16271
+  },
+  "total_tokens": 388004,
+  "subtype": "success",
+  "notional_cost_usd": 0.3734398,
+  "phases": [
+    {
+      "phase": "spec",
+      "status": "done",
+      "num_turns": 17,
+      "replies": 13,
+      "subtype": "success",
+      "wall_s": 130
+    }
+  ],
+  "outside_paths": [],
+  "reverted": [],
+  "words": 1302,
+  "chars": 12121
+}

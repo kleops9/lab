@@ -1,0 +1,50 @@
+{
+  "kind": "spec",
+  "instance_id": "django__django-15503",
+  "dirs": [
+    "django/db/models/fields"
+  ],
+  "started": "2026-11-11T15:21:20",
+  "status": "done",
+  "returncode": 0,
+  "wall_s": 49,
+  "stderr_tail": "",
+  "model": "claude-sonnet-5-5",
+  "tools_available": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "tool_uses": {
+    "Bash:./t": 5,
+    "Write": 1
+  },
+  "num_turns": 7,
+  "replies": 5,
+  "usage": {
+    "input_tokens": 10,
+    "cache_creation_input_tokens": 15529,
+    "cache_read_input_tokens": 54235,
+    "output_tokens": 6089
+  },
+  "total_tokens": 75863,
+  "subtype": "success",
+  "notional_cost_usd": 0.1284495,
+  "phases": [
+    {
+      "phase": "spec",
+      "status": "done",
+      "num_turns": 7,
+      "replies": 5,
+      "subtype": "success",
+      "wall_s": 49
+    }
+  ],
+  "outside_paths": [],
+  "reverted": [],
+  "words": 1369,
+  "chars": 11602
+}

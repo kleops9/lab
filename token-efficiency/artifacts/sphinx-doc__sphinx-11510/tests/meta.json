@@ -1,0 +1,60 @@
+{
+  "kind": "tests",
+  "instance_id": "sphinx-doc__sphinx-11510",
+  "dirs": [
+    "sphinx/directives"
+  ],
+  "attempt": 1,
+  "started": "2026-11-12T21:13:01",
+  "gate_pass_first": true,
+  "reverted": [],
+  "status": "done",
+  "returncode": 0,
+  "wall_s": 61,
+  "stderr_tail": "",
+  "model": "claude-sonnet-5-5",
+  "tools_available": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "tool_uses": {
+    "Bash:./t": 8,
+    "Bash:cat": 1,
+    "Write": 1,
+    "Edit": 2
+  },
+  "num_turns": 13,
+  "replies": 9,
+  "usage": {
+    "input_tokens": 18,
+    "cache_creation_input_tokens": 25231,
+    "cache_read_input_tokens": 155872,
+    "output_tokens": 8525
+  },
+  "total_tokens": 189646,
+  "subtype": "success",
+  "notional_cost_usd": 0.2017972,
+  "phases": [
+    {
+      "phase": "tests",
+      "status": "done",
+      "num_turns": 13,
+      "replies": 9,
+      "subtype": "success",
+      "wall_s": 61
+    }
+  ],
+  "outside_paths": [],
+  "files": [
+    "tests/test_characterization_directives.py"
+  ],
+  "test_files": [
+    "tests/test_characterization_directives.py"
+  ],
+  "lines": 175,
+  "chars": 6811
+}

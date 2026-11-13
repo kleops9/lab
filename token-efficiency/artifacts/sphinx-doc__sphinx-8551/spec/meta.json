@@ -1,0 +1,52 @@
+{
+  "kind": "spec",
+  "instance_id": "sphinx-doc__sphinx-8551",
+  "dirs": [
+    "sphinx/domains",
+    "sphinx/util"
+  ],
+  "started": "2026-11-12T16:53:46",
+  "status": "done",
+  "returncode": 0,
+  "wall_s": 94,
+  "stderr_tail": "",
+  "model": "claude-sonnet-5-5",
+  "tools_available": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "tool_uses": {
+    "Bash:./t": 13,
+    "Write": 1,
+    "Edit": 15
+  },
+  "num_turns": 30,
+  "replies": 15,
+  "usage": {
+    "input_tokens": 30,
+    "cache_creation_input_tokens": 43545,
+    "cache_read_input_tokens": 465259,
+    "output_tokens": 13377
+  },
+  "total_tokens": 522211,
+  "subtype": "success",
+  "notional_cost_usd": 0.3545359,
+  "phases": [
+    {
+      "phase": "spec",
+      "status": "done",
+      "num_turns": 30,
+      "replies": 15,
+      "subtype": "success",
+      "wall_s": 94
+    }
+  ],
+  "outside_paths": [],
+  "reverted": [],
+  "words": 1495,
+  "chars": 13127
+}

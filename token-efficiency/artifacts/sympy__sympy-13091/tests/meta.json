@@ -1,0 +1,91 @@
+{
+  "kind": "tests",
+  "instance_id": "sympy__sympy-13091",
+  "dirs": [
+    "sympy/core",
+    "sympy/geometry",
+    "sympy/physics/optics",
+    "sympy/physics/vector",
+    "sympy/polys",
+    "sympy/polys/agca",
+    "sympy/polys/domains",
+    "sympy/tensor/array",
+    "sympy/utilities"
+  ],
+  "attempt": 1,
+  "started": "2026-11-12T22:43:22",
+  "gate_pass_first": false,
+  "gate_pass_after_retry": true,
+  "reverted": [],
+  "status": "done",
+  "returncode": 0,
+  "wall_s": 95,
+  "stderr_tail": "",
+  "model": "claude-sonnet-5-5",
+  "tools_available": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "tool_uses": {
+    "Bash:./t": 11,
+    "Bash:cd": 1,
+    "Write": 10,
+    "Edit": 1
+  },
+  "num_turns": 25,
+  "replies": 14,
+  "usage": {
+    "input_tokens": 30,
+    "cache_creation_input_tokens": 25116,
+    "cache_read_input_tokens": 304865,
+    "output_tokens": 13486
+  },
+  "total_tokens": 343497,
+  "subtype": "success",
+  "notional_cost_usd": 0.4712938,
+  "phases": [
+    {
+      "phase": "tests",
+      "status": "done",
+      "num_turns": 18,
+      "replies": 8,
+      "subtype": "success",
+      "wall_s": 70
+    },
+    {
+      "phase": "tests_retry",
+      "status": "done",
+      "num_turns": 7,
+      "replies": 6,
+      "subtype": "success",
+      "wall_s": 25
+    }
+  ],
+  "outside_paths": [],
+  "files": [
+    "sympy/core/tests/test_characterization_core.py",
+    "sympy/geometry/tests/test_characterization_geometry.py",
+    "sympy/physics/vector/tests/test_characterization_vector.py",
+    "sympy/polys/agca/tests/test_characterization_agca.py",
+    "sympy/polys/domains/tests/test_characterization_domains.py",
+    "sympy/polys/tests/test_characterization_polys.py",
+    "sympy/tensor/array/tests/test_characterization_array.py",
+    "sympy/utilities/tests/test_characterization_utilities.py"
+  ],
+  "test_files": [
+    "sympy/core/tests/test_characterization_core.py",
+    "sympy/geometry/tests/test_characterization_geometry.py",
+    "sympy/physics/vector/tests/test_characterization_vector.py",
+    "sympy/polys/agca/tests/test_characterization_agca.py",
+    "sympy/polys/domains/tests/test_characterization_domains.py",
+    "sympy/polys/tests/test_characterization_polys.py",
+    "sympy/tensor/array/tests/test_characterization_array.py",
+    "sympy/utilities/tests/test_characterization_utilities.py"
+  ],
+  "lines": 229,
+  "chars": 6205
+}

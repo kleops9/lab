@@ -1,0 +1,63 @@
+{
+  "kind": "tests",
+  "instance_id": "django__django-11532",
+  "dirs": [
+    "django/core",
+    "django/core/mail",
+    "django/utils"
+  ],
+  "attempt": 1,
+  "started": "2026-11-10T23:30:57",
+  "gate_pass_first": true,
+  "reverted": [],
+  "status": "done",
+  "returncode": 0,
+  "wall_s": 56,
+  "stderr_tail": "",
+  "model": "claude-sonnet-5-5",
+  "tools_available": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "tool_uses": {
+    "Bash:./t": 4,
+    "Bash:mkdir": 1,
+    "Write": 2,
+    "Edit": 2
+  },
+  "num_turns": 10,
+  "replies": 6,
+  "usage": {
+    "input_tokens": 12,
+    "cache_creation_input_tokens": 17036,
+    "cache_read_input_tokens": 80388,
+    "output_tokens": 8944
+  },
+  "total_tokens": 106380,
+  "subtype": "success",
+  "notional_cost_usd": 0.16564679999999998,
+  "phases": [
+    {
+      "phase": "tests",
+      "status": "done",
+      "num_turns": 10,
+      "replies": 6,
+      "subtype": "success",
+      "wall_s": 56
+    }
+  ],
+  "outside_paths": [],
+  "files": [
+    "tests/test_characterization_core/__init__.py",
+    "tests/test_characterization_core/test_characterization_core.py"
+  ],
+  "test_files": [
+    "tests/test_characterization_core/test_characterization_core.py"
+  ],
+  "lines": 178,
+  "chars": 7679
+}

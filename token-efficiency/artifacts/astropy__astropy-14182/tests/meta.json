@@ -1,0 +1,59 @@
+{
+  "kind": "tests",
+  "instance_id": "astropy__astropy-14182",
+  "dirs": [
+    "astropy/io/ascii"
+  ],
+  "attempt": 1,
+  "started": "2026-11-10T18:52:52",
+  "gate_pass_first": true,
+  "reverted": [],
+  "status": "done",
+  "returncode": 0,
+  "wall_s": 52,
+  "stderr_tail": "",
+  "model": "claude-sonnet-5-5",
+  "tools_available": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "tool_uses": {
+    "Bash:./t": 8,
+    "Edit": 3,
+    "Grep": 1
+  },
+  "num_turns": 13,
+  "replies": 10,
+  "usage": {
+    "input_tokens": 20,
+    "cache_creation_input_tokens": 13537,
+    "cache_read_input_tokens": 116959,
+    "output_tokens": 6084
+  },
+  "total_tokens": 136600,
+  "subtype": "success",
+  "notional_cost_usd": 0.1267239,
+  "phases": [
+    {
+      "phase": "tests",
+      "status": "done",
+      "num_turns": 13,
+      "replies": 10,
+      "subtype": "success",
+      "wall_s": 52
+    }
+  ],
+  "outside_paths": [],
+  "files": [
+    "astropy/io/ascii/tests/test_characterization_ascii.py"
+  ],
+  "test_files": [
+    "astropy/io/ascii/tests/test_characterization_ascii.py"
+  ],
+  "lines": 167,
+  "chars": 4794
+}

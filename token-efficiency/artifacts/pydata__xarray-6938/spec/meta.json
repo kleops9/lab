@@ -1,0 +1,50 @@
+{
+  "kind": "spec",
+  "instance_id": "pydata__xarray-6938",
+  "dirs": [
+    "xarray/core"
+  ],
+  "started": "2026-11-12T02:52:19",
+  "status": "done",
+  "returncode": 0,
+  "wall_s": 45,
+  "stderr_tail": "",
+  "model": "claude-sonnet-5-5",
+  "tools_available": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "tool_uses": {
+    "Bash:./t": 4,
+    "Write": 1
+  },
+  "num_turns": 6,
+  "replies": 6,
+  "usage": {
+    "input_tokens": 12,
+    "cache_creation_input_tokens": 16372,
+    "cache_read_input_tokens": 67593,
+    "output_tokens": 6239
+  },
+  "total_tokens": 90216,
+  "subtype": "success",
+  "notional_cost_usd": 0.13466129999999998,
+  "phases": [
+    {
+      "phase": "spec",
+      "status": "done",
+      "num_turns": 6,
+      "replies": 6,
+      "subtype": "success",
+      "wall_s": 45
+    }
+  ],
+  "outside_paths": [],
+  "reverted": [],
+  "words": 1183,
+  "chars": 11132
+}

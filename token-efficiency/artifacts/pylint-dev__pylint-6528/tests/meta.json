@@ -1,0 +1,61 @@
+{
+  "kind": "tests",
+  "instance_id": "pylint-dev__pylint-6528",
+  "dirs": [
+    "pylint/lint"
+  ],
+  "attempt": 1,
+  "started": "2026-11-12T04:35:29",
+  "gate_pass_first": true,
+  "reverted": [],
+  "status": "done",
+  "returncode": 0,
+  "wall_s": 58,
+  "stderr_tail": "",
+  "model": "claude-sonnet-5-5",
+  "tools_available": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "tool_uses": {
+    "Bash:ls": 1,
+    "Bash:./t": 4,
+    "Bash:mkdir": 1,
+    "Write": 1,
+    "Edit": 1
+  },
+  "num_turns": 9,
+  "replies": 7,
+  "usage": {
+    "input_tokens": 14,
+    "cache_creation_input_tokens": 20748,
+    "cache_read_input_tokens": 86834,
+    "output_tokens": 9513
+  },
+  "total_tokens": 117109,
+  "subtype": "success",
+  "notional_cost_usd": 0.1868334,
+  "phases": [
+    {
+      "phase": "tests",
+      "status": "done",
+      "num_turns": 9,
+      "replies": 7,
+      "subtype": "success",
+      "wall_s": 58
+    }
+  ],
+  "outside_paths": [],
+  "files": [
+    "tests/lint/test_characterization_lint.py"
+  ],
+  "test_files": [
+    "tests/lint/test_characterization_lint.py"
+  ],
+  "lines": 273,
+  "chars": 8899
+}

@@ -1,0 +1,56 @@
+{
+  "kind": "spec",
+  "instance_id": "django__django-15732",
+  "dirs": [
+    "django/db/backends/base"
+  ],
+  "started": "2026-11-11T22:29:11",
+  "status": "done",
+  "returncode": 0,
+  "wall_s": 109,
+  "stderr_tail": "",
+  "model": "claude-sonnet-5-5",
+  "tools_available": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "tool_uses": {
+    "Bash:./t": 9,
+    "Grep": 7,
+    "Read": 9,
+    "Glob": 1,
+    "Write": 1,
+    "Edit": 21
+  },
+  "num_turns": 49,
+  "replies": 17,
+  "usage": {
+    "input_tokens": 34,
+    "cache_creation_input_tokens": 46906,
+    "cache_read_input_tokens": 509791,
+    "output_tokens": 16821
+  },
+  "total_tokens": 573552,
+  "subtype": "success",
+  "notional_cost_usd": 0.4068811,
+  "phases": [
+    {
+      "phase": "spec",
+      "status": "done",
+      "num_turns": 49,
+      "replies": 17,
+      "subtype": "success",
+      "wall_s": 109
+    }
+  ],
+  "outside_paths": [
+    "Grep: /home/user/tokeff-work/django/db"
+  ],
+  "reverted": [],
+  "words": 1495,
+  "chars": 13399
+}

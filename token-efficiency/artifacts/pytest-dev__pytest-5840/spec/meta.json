@@ -1,0 +1,52 @@
+{
+  "kind": "spec",
+  "instance_id": "pytest-dev__pytest-5840",
+  "dirs": [
+    "src/_pytest",
+    "src/_pytest/config"
+  ],
+  "started": "2026-11-12T07:32:14",
+  "status": "done",
+  "returncode": 0,
+  "wall_s": 75,
+  "stderr_tail": "",
+  "model": "claude-sonnet-5-5",
+  "tools_available": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "tool_uses": {
+    "Bash:./t": 7,
+    "Write": 1,
+    "Edit": 9
+  },
+  "num_turns": 18,
+  "replies": 10,
+  "usage": {
+    "input_tokens": 20,
+    "cache_creation_input_tokens": 19703,
+    "cache_read_input_tokens": 147203,
+    "output_tokens": 9891
+  },
+  "total_tokens": 176817,
+  "subtype": "success",
+  "notional_cost_usd": 0.19248230000000002,
+  "phases": [
+    {
+      "phase": "spec",
+      "status": "done",
+      "num_turns": 18,
+      "replies": 10,
+      "subtype": "success",
+      "wall_s": 75
+    }
+  ],
+  "outside_paths": [],
+  "reverted": [],
+  "words": 1129,
+  "chars": 11497
+}

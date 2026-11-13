@@ -1,0 +1,52 @@
+{
+  "kind": "spec",
+  "instance_id": "sphinx-doc__sphinx-11510",
+  "dirs": [
+    "sphinx/directives"
+  ],
+  "started": "2026-11-12T21:11:40",
+  "status": "done",
+  "returncode": 0,
+  "wall_s": 59,
+  "stderr_tail": "",
+  "model": "claude-sonnet-5-5",
+  "tools_available": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "tool_uses": {
+    "Bash:./t": 7,
+    "Read": 4,
+    "Write": 1,
+    "Edit": 6
+  },
+  "num_turns": 19,
+  "replies": 12,
+  "usage": {
+    "input_tokens": 24,
+    "cache_creation_input_tokens": 34085,
+    "cache_read_input_tokens": 335724,
+    "output_tokens": 7426
+  },
+  "total_tokens": 377259,
+  "subtype": "success",
+  "notional_cost_usd": 0.24422039999999998,
+  "phases": [
+    {
+      "phase": "spec",
+      "status": "done",
+      "num_turns": 19,
+      "replies": 12,
+      "subtype": "success",
+      "wall_s": 59
+    }
+  ],
+  "outside_paths": [],
+  "reverted": [],
+  "words": 1502,
+  "chars": 11779
+}

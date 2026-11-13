@@ -1,0 +1,59 @@
+{
+  "kind": "tests",
+  "instance_id": "pytest-dev__pytest-10356",
+  "dirs": [
+    "src/_pytest/mark"
+  ],
+  "attempt": 1,
+  "started": "2026-11-12T10:19:00",
+  "gate_pass_first": true,
+  "reverted": [],
+  "status": "done",
+  "returncode": 0,
+  "wall_s": 68,
+  "stderr_tail": "",
+  "model": "claude-sonnet-5-5",
+  "tools_available": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "tool_uses": {
+    "Bash:./t": 8,
+    "Read": 4,
+    "Write": 1
+  },
+  "num_turns": 14,
+  "replies": 11,
+  "usage": {
+    "input_tokens": 22,
+    "cache_creation_input_tokens": 28672,
+    "cache_read_input_tokens": 254748,
+    "output_tokens": 8984
+  },
+  "total_tokens": 292426,
+  "subtype": "success",
+  "notional_cost_usd": 0.23004679999999997,
+  "phases": [
+    {
+      "phase": "tests",
+      "status": "done",
+      "num_turns": 14,
+      "replies": 11,
+      "subtype": "success",
+      "wall_s": 68
+    }
+  ],
+  "outside_paths": [],
+  "files": [
+    "testing/test_characterization_mark.py"
+  ],
+  "test_files": [
+    "testing/test_characterization_mark.py"
+  ],
+  "lines": 382,
+  "chars": 12579
+}

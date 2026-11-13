@@ -1,0 +1,64 @@
+{
+  "kind": "tests",
+  "instance_id": "django__django-15563",
+  "dirs": [
+    "django/db/models/sql"
+  ],
+  "attempt": 1,
+  "started": "2026-11-11T20:31:00",
+  "gate_pass_first": true,
+  "reverted": [],
+  "status": "done",
+  "returncode": 0,
+  "wall_s": 68,
+  "stderr_tail": "",
+  "model": "claude-sonnet-5-5",
+  "tools_available": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "tool_uses": {
+    "Bash:./t": 5,
+    "Bash:mkdir": 1,
+    "Write": 3,
+    "Edit": 8,
+    "Bash:grep": 1,
+    "Grep": 1
+  },
+  "num_turns": 20,
+  "replies": 9,
+  "usage": {
+    "input_tokens": 18,
+    "cache_creation_input_tokens": 21632,
+    "cache_read_input_tokens": 153930,
+    "output_tokens": 10965
+  },
+  "total_tokens": 186545,
+  "subtype": "success",
+  "notional_cost_usd": 0.211607,
+  "phases": [
+    {
+      "phase": "tests",
+      "status": "done",
+      "num_turns": 20,
+      "replies": 9,
+      "subtype": "success",
+      "wall_s": 68
+    }
+  ],
+  "outside_paths": [],
+  "files": [
+    "tests/test_characterization_sql/__init__.py",
+    "tests/test_characterization_sql/models.py",
+    "tests/test_characterization_sql/test_characterization_sql.py"
+  ],
+  "test_files": [
+    "tests/test_characterization_sql/test_characterization_sql.py"
+  ],
+  "lines": 229,
+  "chars": 8852
+}

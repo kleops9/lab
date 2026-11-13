@@ -1,0 +1,58 @@
+{
+  "kind": "tests",
+  "instance_id": "scikit-learn__scikit-learn-10297",
+  "dirs": [
+    "sklearn/linear_model"
+  ],
+  "attempt": 1,
+  "started": "2026-11-12T11:04:07",
+  "gate_pass_first": true,
+  "reverted": [],
+  "status": "done",
+  "returncode": 0,
+  "wall_s": 52,
+  "stderr_tail": "",
+  "model": "claude-sonnet-5-5",
+  "tools_available": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "tool_uses": {
+    "Bash:./t": 4,
+    "Write": 1
+  },
+  "num_turns": 6,
+  "replies": 5,
+  "usage": {
+    "input_tokens": 10,
+    "cache_creation_input_tokens": 11894,
+    "cache_read_input_tokens": 51745,
+    "output_tokens": 6749
+  },
+  "total_tokens": 70398,
+  "subtype": "success",
+  "notional_cost_usd": 0.1202605,
+  "phases": [
+    {
+      "phase": "tests",
+      "status": "done",
+      "num_turns": 6,
+      "replies": 5,
+      "subtype": "success",
+      "wall_s": 52
+    }
+  ],
+  "outside_paths": [],
+  "files": [
+    "sklearn/linear_model/tests/test_characterization_linear_model.py"
+  ],
+  "test_files": [
+    "sklearn/linear_model/tests/test_characterization_linear_model.py"
+  ],
+  "lines": 280,
+  "chars": 9276
+}

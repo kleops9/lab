@@ -1,0 +1,52 @@
+{
+  "kind": "spec",
+  "instance_id": "django__django-11551",
+  "dirs": [
+    "django/contrib/admin"
+  ],
+  "started": "2026-11-11T00:17:47",
+  "status": "done",
+  "returncode": 0,
+  "wall_s": 47,
+  "stderr_tail": "",
+  "model": "claude-sonnet-5-5",
+  "tools_available": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "tool_uses": {
+    "Bash:./t": 3,
+    "Read": 5,
+    "Grep": 1,
+    "Write": 1
+  },
+  "num_turns": 11,
+  "replies": 7,
+  "usage": {
+    "input_tokens": 14,
+    "cache_creation_input_tokens": 21140,
+    "cache_read_input_tokens": 86535,
+    "output_tokens": 6559
+  },
+  "total_tokens": 114248,
+  "subtype": "success",
+  "notional_cost_usd": 0.15883149999999996,
+  "phases": [
+    {
+      "phase": "spec",
+      "status": "done",
+      "num_turns": 11,
+      "replies": 7,
+      "subtype": "success",
+      "wall_s": 47
+    }
+  ],
+  "outside_paths": [],
+  "reverted": [],
+  "words": 1156,
+  "chars": 10609
+}

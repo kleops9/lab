@@ -1,0 +1,60 @@
+{
+  "kind": "tests",
+  "instance_id": "sphinx-doc__sphinx-8120",
+  "dirs": [
+    "sphinx",
+    "sphinx/locale"
+  ],
+  "attempt": 1,
+  "started": "2026-11-12T13:16:10",
+  "gate_pass_first": true,
+  "reverted": [],
+  "status": "done",
+  "returncode": 0,
+  "wall_s": 45,
+  "stderr_tail": "",
+  "model": "claude-sonnet-5-5",
+  "tools_available": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "tool_uses": {
+    "Bash:./t": 5,
+    "Bash:mkdir": 1,
+    "Write": 1
+  },
+  "num_turns": 8,
+  "replies": 7,
+  "usage": {
+    "input_tokens": 14,
+    "cache_creation_input_tokens": 20338,
+    "cache_read_input_tokens": 95626,
+    "output_tokens": 6996
+  },
+  "total_tokens": 122974,
+  "subtype": "success",
+  "notional_cost_usd": 0.1609026,
+  "phases": [
+    {
+      "phase": "tests",
+      "status": "done",
+      "num_turns": 8,
+      "replies": 7,
+      "subtype": "success",
+      "wall_s": 45
+    }
+  ],
+  "outside_paths": [],
+  "files": [
+    "tests/test_characterization_core.py"
+  ],
+  "test_files": [
+    "tests/test_characterization_core.py"
+  ],
+  "lines": 188,
+  "chars": 6056
+}

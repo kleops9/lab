@@ -1,0 +1,51 @@
+{
+  "kind": "spec",
+  "instance_id": "pytest-dev__pytest-10356",
+  "dirs": [
+    "src/_pytest/mark"
+  ],
+  "started": "2026-11-12T10:17:50",
+  "status": "done",
+  "returncode": 0,
+  "wall_s": 41,
+  "stderr_tail": "",
+  "model": "claude-sonnet-5-5",
+  "tools_available": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "tool_uses": {
+    "Bash:./t": 4,
+    "Read": 3,
+    "Write": 1
+  },
+  "num_turns": 9,
+  "replies": 7,
+  "usage": {
+    "input_tokens": 14,
+    "cache_creation_input_tokens": 25108,
+    "cache_read_input_tokens": 125922,
+    "output_tokens": 5364
+  },
+  "total_tokens": 156408,
+  "subtype": "success",
+  "notional_cost_usd": 0.16669219999999998,
+  "phases": [
+    {
+      "phase": "spec",
+      "status": "done",
+      "num_turns": 9,
+      "replies": 7,
+      "subtype": "success",
+      "wall_s": 41
+    }
+  ],
+  "outside_paths": [],
+  "reverted": [],
+  "words": 1235,
+  "chars": 9521
+}

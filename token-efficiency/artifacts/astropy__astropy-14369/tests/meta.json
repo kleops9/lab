@@ -1,0 +1,59 @@
+{
+  "kind": "tests",
+  "instance_id": "astropy__astropy-14369",
+  "dirs": [
+    "astropy/units/format"
+  ],
+  "attempt": 1,
+  "started": "2026-11-10T19:25:29",
+  "gate_pass_first": true,
+  "reverted": [],
+  "status": "done",
+  "returncode": 0,
+  "wall_s": 49,
+  "stderr_tail": "",
+  "model": "claude-sonnet-5-5",
+  "tools_available": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "tool_uses": {
+    "Bash:./t": 4,
+    "Bash:cat": 1,
+    "Write": 1
+  },
+  "num_turns": 7,
+  "replies": 6,
+  "usage": {
+    "input_tokens": 12,
+    "cache_creation_input_tokens": 15390,
+    "cache_read_input_tokens": 72811,
+    "output_tokens": 7483
+  },
+  "total_tokens": 95696,
+  "subtype": "success",
+  "notional_cost_usd": 0.14369510000000002,
+  "phases": [
+    {
+      "phase": "tests",
+      "status": "done",
+      "num_turns": 7,
+      "replies": 6,
+      "subtype": "success",
+      "wall_s": 49
+    }
+  ],
+  "outside_paths": [],
+  "files": [
+    "astropy/units/tests/test_characterization_format.py"
+  ],
+  "test_files": [
+    "astropy/units/tests/test_characterization_format.py"
+  ],
+  "lines": 140,
+  "chars": 4761
+}

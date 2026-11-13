@@ -1,0 +1,56 @@
+{
+  "kind": "spec",
+  "instance_id": "django__django-11138",
+  "dirs": [
+    "django/db/backends/mysql",
+    "django/db/backends/oracle",
+    "django/db/backends/sqlite3"
+  ],
+  "started": "2026-11-10T21:44:36",
+  "status": "done",
+  "returncode": 0,
+  "wall_s": 127,
+  "stderr_tail": "",
+  "model": "claude-sonnet-5-5",
+  "tools_available": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "tool_uses": {
+    "Bash:./t": 6,
+    "Bash:cd": 1,
+    "Grep": 11,
+    "Read": 29,
+    "Write": 2,
+    "Edit": 4
+  },
+  "num_turns": 54,
+  "replies": 19,
+  "usage": {
+    "input_tokens": 38,
+    "cache_creation_input_tokens": 90176,
+    "cache_read_input_tokens": 943075,
+    "output_tokens": 19515
+  },
+  "total_tokens": 1052804,
+  "subtype": "success",
+  "notional_cost_usd": 0.6502375,
+  "phases": [
+    {
+      "phase": "spec",
+      "status": "done",
+      "num_turns": 54,
+      "replies": 19,
+      "subtype": "success",
+      "wall_s": 127
+    }
+  ],
+  "outside_paths": [],
+  "reverted": [],
+  "words": 1477,
+  "chars": 12542
+}

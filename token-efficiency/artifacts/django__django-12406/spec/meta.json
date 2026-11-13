@@ -1,0 +1,52 @@
+{
+  "kind": "spec",
+  "instance_id": "django__django-12406",
+  "dirs": [
+    "django/db/models/fields",
+    "django/forms"
+  ],
+  "started": "2026-11-11T05:10:13",
+  "status": "done",
+  "returncode": 0,
+  "wall_s": 57,
+  "stderr_tail": "",
+  "model": "claude-sonnet-5-5",
+  "tools_available": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "tool_uses": {
+    "Bash:./t": 3,
+    "Grep": 3,
+    "Write": 1
+  },
+  "num_turns": 8,
+  "replies": 7,
+  "usage": {
+    "input_tokens": 14,
+    "cache_creation_input_tokens": 18971,
+    "cache_read_input_tokens": 85560,
+    "output_tokens": 7810
+  },
+  "total_tokens": 112355,
+  "subtype": "success",
+  "notional_cost_usd": 0.162568,
+  "phases": [
+    {
+      "phase": "spec",
+      "status": "done",
+      "num_turns": 8,
+      "replies": 7,
+      "subtype": "success",
+      "wall_s": 57
+    }
+  ],
+  "outside_paths": [],
+  "reverted": [],
+  "words": 1316,
+  "chars": 13490
+}

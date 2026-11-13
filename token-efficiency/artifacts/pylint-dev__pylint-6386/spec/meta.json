@@ -1,0 +1,55 @@
+{
+  "kind": "spec",
+  "instance_id": "pylint-dev__pylint-6386",
+  "dirs": [
+    "pylint/config",
+    "pylint/lint"
+  ],
+  "started": "2026-11-12T03:52:55",
+  "status": "done",
+  "returncode": 0,
+  "wall_s": 52,
+  "stderr_tail": "",
+  "model": "claude-sonnet-5-5",
+  "tools_available": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "tool_uses": {
+    "Bash:./t": 5,
+    "Read": 8,
+    "Write": 1
+  },
+  "num_turns": 15,
+  "replies": 7,
+  "usage": {
+    "input_tokens": 14,
+    "cache_creation_input_tokens": 40891,
+    "cache_read_input_tokens": 138871,
+    "output_tokens": 7816
+  },
+  "total_tokens": 187592,
+  "subtype": "success",
+  "notional_cost_usd": 0.2556391,
+  "phases": [
+    {
+      "phase": "spec",
+      "status": "done",
+      "num_turns": 15,
+      "replies": 7,
+      "subtype": "success",
+      "wall_s": 52
+    }
+  ],
+  "outside_paths": [
+    "Write: /root",
+    "Write: ~/"
+  ],
+  "reverted": [],
+  "words": 1371,
+  "chars": 12313
+}

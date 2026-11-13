@@ -1,0 +1,57 @@
+{
+  "kind": "tests",
+  "instance_id": "sphinx-doc__sphinx-8548",
+  "dirs": [
+    "sphinx/ext/autodoc"
+  ],
+  "attempt": 1,
+  "started": "2026-11-12T16:18:44",
+  "gate_pass_first": true,
+  "reverted": [],
+  "status": "done",
+  "returncode": 0,
+  "wall_s": 39,
+  "stderr_tail": "",
+  "model": "claude-sonnet-5-5",
+  "tools_available": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "tool_uses": {
+    "Bash:./t": 6
+  },
+  "num_turns": 7,
+  "replies": 7,
+  "usage": {
+    "input_tokens": 14,
+    "cache_creation_input_tokens": 10214,
+    "cache_read_input_tokens": 76772,
+    "output_tokens": 4338
+  },
+  "total_tokens": 91338,
+  "subtype": "success",
+  "notional_cost_usd": 0.09194119999999999,
+  "phases": [
+    {
+      "phase": "tests",
+      "status": "done",
+      "num_turns": 7,
+      "replies": 7,
+      "subtype": "success",
+      "wall_s": 39
+    }
+  ],
+  "outside_paths": [],
+  "files": [
+    "tests/test_characterization_autodoc.py"
+  ],
+  "test_files": [
+    "tests/test_characterization_autodoc.py"
+  ],
+  "lines": 108,
+  "chars": 3995
+}

@@ -1,0 +1,60 @@
+{
+  "kind": "tests",
+  "instance_id": "astropy__astropy-13579",
+  "dirs": [
+    "astropy/wcs/wcsapi/wrappers"
+  ],
+  "attempt": 1,
+  "started": "2026-11-10T17:51:11",
+  "gate_pass_first": true,
+  "reverted": [],
+  "status": "done",
+  "returncode": 0,
+  "wall_s": 72,
+  "stderr_tail": "",
+  "model": "claude-sonnet-5-5",
+  "tools_available": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "tool_uses": {
+    "Bash:./t": 10,
+    "Read": 2,
+    "Bash:mkdir": 1,
+    "Write": 2
+  },
+  "num_turns": 16,
+  "replies": 12,
+  "usage": {
+    "input_tokens": 24,
+    "cache_creation_input_tokens": 24685,
+    "cache_read_input_tokens": 215950,
+    "output_tokens": 9494
+  },
+  "total_tokens": 250153,
+  "subtype": "success",
+  "notional_cost_usd": 0.215323,
+  "phases": [
+    {
+      "phase": "tests",
+      "status": "done",
+      "num_turns": 16,
+      "replies": 12,
+      "subtype": "success",
+      "wall_s": 72
+    }
+  ],
+  "outside_paths": [],
+  "files": [
+    "astropy/wcs/wcsapi/wrappers/tests/test_characterization_sliced_wcs.py"
+  ],
+  "test_files": [
+    "astropy/wcs/wcsapi/wrappers/tests/test_characterization_sliced_wcs.py"
+  ],
+  "lines": 217,
+  "chars": 8410
+}

@@ -1,0 +1,52 @@
+{
+  "kind": "spec",
+  "instance_id": "astropy__astropy-13579",
+  "dirs": [
+    "astropy/wcs/wcsapi/wrappers"
+  ],
+  "started": "2026-11-10T17:49:49",
+  "status": "done",
+  "returncode": 0,
+  "wall_s": 52,
+  "stderr_tail": "",
+  "model": "claude-sonnet-5-5",
+  "tools_available": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "tool_uses": {
+    "Bash:./t": 8,
+    "Read": 2,
+    "Write": 1,
+    "Edit": 2
+  },
+  "num_turns": 14,
+  "replies": 11,
+  "usage": {
+    "input_tokens": 22,
+    "cache_creation_input_tokens": 21073,
+    "cache_read_input_tokens": 183223,
+    "output_tokens": 7389
+  },
+  "total_tokens": 211707,
+  "subtype": "success",
+  "notional_cost_usd": 0.17654830000000002,
+  "phases": [
+    {
+      "phase": "spec",
+      "status": "done",
+      "num_turns": 14,
+      "replies": 11,
+      "subtype": "success",
+      "wall_s": 52
+    }
+  ],
+  "outside_paths": [],
+  "reverted": [],
+  "words": 1039,
+  "chars": 7919
+}
