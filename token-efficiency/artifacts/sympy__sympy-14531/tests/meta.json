@@ -1,0 +1,59 @@
+{
+  "kind": "tests",
+  "instance_id": "sympy__sympy-14531",
+  "dirs": [
+    "sympy/printing"
+  ],
+  "attempt": 1,
+  "started": "2026-11-13T15:06:18",
+  "gate_pass_first": true,
+  "reverted": [],
+  "status": "done",
+  "returncode": 0,
+  "wall_s": 30,
+  "stderr_tail": "",
+  "model": "claude-sonnet-5-5",
+  "tools_available": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "tool_uses": {
+    "Bash:./t": 3,
+    "Bash:mkdir": 1,
+    "Write": 1
+  },
+  "num_turns": 6,
+  "replies": 5,
+  "usage": {
+    "input_tokens": 10,
+    "cache_creation_input_tokens": 9121,
+    "cache_read_input_tokens": 47636,
+    "output_tokens": 3719
+  },
+  "total_tokens": 60486,
+  "subtype": "success",
+  "notional_cost_usd": 0.0784576,
+  "phases": [
+    {
+      "phase": "tests",
+      "status": "done",
+      "num_turns": 6,
+      "replies": 5,
+      "subtype": "success",
+      "wall_s": 30
+    }
+  ],
+  "outside_paths": [],
+  "files": [
+    "sympy/printing/tests/test_characterization_printing.py"
+  ],
+  "test_files": [
+    "sympy/printing/tests/test_characterization_printing.py"
+  ],
+  "lines": 60,
+  "chars": 2198
+}

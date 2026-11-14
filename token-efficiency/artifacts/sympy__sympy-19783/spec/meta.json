@@ -1,0 +1,50 @@
+{
+  "kind": "spec",
+  "instance_id": "sympy__sympy-19783",
+  "dirs": [
+    "sympy/physics/quantum"
+  ],
+  "started": "2026-11-14T08:16:43",
+  "status": "done",
+  "returncode": 0,
+  "wall_s": 62,
+  "stderr_tail": "",
+  "model": "claude-sonnet-5-5",
+  "tools_available": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "tool_uses": {
+    "Bash:./t": 9,
+    "Write": 1
+  },
+  "num_turns": 11,
+  "replies": 10,
+  "usage": {
+    "input_tokens": 20,
+    "cache_creation_input_tokens": 22931,
+    "cache_read_input_tokens": 175970,
+    "output_tokens": 7804
+  },
+  "total_tokens": 206725,
+  "subtype": "success",
+  "notional_cost_usd": 0.187401,
+  "phases": [
+    {
+      "phase": "spec",
+      "status": "done",
+      "num_turns": 11,
+      "replies": 10,
+      "subtype": "success",
+      "wall_s": 62
+    }
+  ],
+  "outside_paths": [],
+  "reverted": [],
+  "words": 1083,
+  "chars": 10331
+}

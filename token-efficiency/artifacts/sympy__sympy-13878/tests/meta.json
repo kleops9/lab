@@ -1,0 +1,69 @@
+{
+  "kind": "tests",
+  "instance_id": "sympy__sympy-13878",
+  "dirs": [
+    "sympy/stats"
+  ],
+  "attempt": 1,
+  "started": "2026-11-13T12:32:49",
+  "gate_pass_first": false,
+  "gate_pass_after_retry": true,
+  "reverted": [],
+  "status": "done",
+  "returncode": 0,
+  "wall_s": 100,
+  "stderr_tail": "",
+  "model": "claude-sonnet-5-5",
+  "tools_available": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "tool_uses": {
+    "Bash:./t": 12,
+    "Bash:cat": 1,
+    "Write": 1,
+    "Edit": 1
+  },
+  "num_turns": 17,
+  "replies": 15,
+  "usage": {
+    "input_tokens": 32,
+    "cache_creation_input_tokens": 22318,
+    "cache_read_input_tokens": 229958,
+    "output_tokens": 9676
+  },
+  "total_tokens": 261984,
+  "subtype": "success",
+  "notional_cost_usd": 0.3766599,
+  "phases": [
+    {
+      "phase": "tests",
+      "status": "done",
+      "num_turns": 14,
+      "replies": 12,
+      "subtype": "success",
+      "wall_s": 81
+    },
+    {
+      "phase": "tests_retry",
+      "status": "done",
+      "num_turns": 3,
+      "replies": 3,
+      "subtype": "success",
+      "wall_s": 19
+    }
+  ],
+  "outside_paths": [],
+  "files": [
+    "sympy/stats/tests/test_characterization_stats.py"
+  ],
+  "test_files": [
+    "sympy/stats/tests/test_characterization_stats.py"
+  ],
+  "lines": 139,
+  "chars": 4066
+}

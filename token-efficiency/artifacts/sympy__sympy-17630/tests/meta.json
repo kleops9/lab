@@ -1,0 +1,58 @@
+{
+  "kind": "tests",
+  "instance_id": "sympy__sympy-17630",
+  "dirs": [
+    "sympy/matrices/expressions"
+  ],
+  "attempt": 1,
+  "started": "2026-11-14T06:01:55",
+  "gate_pass_first": true,
+  "reverted": [],
+  "status": "done",
+  "returncode": 0,
+  "wall_s": 56,
+  "stderr_tail": "",
+  "model": "claude-sonnet-5-5",
+  "tools_available": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "tool_uses": {
+    "Bash:./t": 8,
+    "Write": 1
+  },
+  "num_turns": 10,
+  "replies": 9,
+  "usage": {
+    "input_tokens": 18,
+    "cache_creation_input_tokens": 13357,
+    "cache_read_input_tokens": 117136,
+    "output_tokens": 6923
+  },
+  "total_tokens": 137434,
+  "subtype": "success",
+  "notional_cost_usd": 0.13440760000000002,
+  "phases": [
+    {
+      "phase": "tests",
+      "status": "done",
+      "num_turns": 10,
+      "replies": 9,
+      "subtype": "success",
+      "wall_s": 56
+    }
+  ],
+  "outside_paths": [],
+  "files": [
+    "sympy/matrices/expressions/tests/test_characterization.py"
+  ],
+  "test_files": [
+    "sympy/matrices/expressions/tests/test_characterization.py"
+  ],
+  "lines": 198,
+  "chars": 7193
+}

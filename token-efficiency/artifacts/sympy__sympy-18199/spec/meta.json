@@ -1,0 +1,51 @@
+{
+  "kind": "spec",
+  "instance_id": "sympy__sympy-18199",
+  "dirs": [
+    "sympy/ntheory"
+  ],
+  "started": "2026-11-14T07:17:50",
+  "status": "done",
+  "returncode": 0,
+  "wall_s": 58,
+  "stderr_tail": "",
+  "model": "claude-sonnet-5-5",
+  "tools_available": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "tool_uses": {
+    "Bash:./t": 6,
+    "Write": 1,
+    "Edit": 2
+  },
+  "num_turns": 10,
+  "replies": 9,
+  "usage": {
+    "input_tokens": 18,
+    "cache_creation_input_tokens": 19868,
+    "cache_read_input_tokens": 141952,
+    "output_tokens": 5818
+  },
+  "total_tokens": 167656,
+  "subtype": "success",
+  "notional_cost_usd": 0.1518832,
+  "phases": [
+    {
+      "phase": "spec",
+      "status": "done",
+      "num_turns": 10,
+      "replies": 9,
+      "subtype": "success",
+      "wall_s": 58
+    }
+  ],
+  "outside_paths": [],
+  "reverted": [],
+  "words": 868,
+  "chars": 8081
+}

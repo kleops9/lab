@@ -1,0 +1,59 @@
+{
+  "kind": "tests",
+  "instance_id": "sympy__sympy-18199",
+  "dirs": [
+    "sympy/ntheory"
+  ],
+  "attempt": 1,
+  "started": "2026-11-14T07:18:53",
+  "gate_pass_first": true,
+  "reverted": [],
+  "status": "done",
+  "returncode": 0,
+  "wall_s": 63,
+  "stderr_tail": "",
+  "model": "claude-sonnet-5-5",
+  "tools_available": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "tool_uses": {
+    "Bash:./t": 7,
+    "Bash:cat": 1,
+    "Write": 1
+  },
+  "num_turns": 10,
+  "replies": 9,
+  "usage": {
+    "input_tokens": 18,
+    "cache_creation_input_tokens": 15057,
+    "cache_read_input_tokens": 109947,
+    "output_tokens": 8893
+  },
+  "total_tokens": 133915,
+  "subtype": "success",
+  "notional_cost_usd": 0.16018870000000002,
+  "phases": [
+    {
+      "phase": "tests",
+      "status": "done",
+      "num_turns": 10,
+      "replies": 9,
+      "subtype": "success",
+      "wall_s": 63
+    }
+  ],
+  "outside_paths": [],
+  "files": [
+    "sympy/ntheory/tests/test_characterization_ntheory.py"
+  ],
+  "test_files": [
+    "sympy/ntheory/tests/test_characterization_ntheory.py"
+  ],
+  "lines": 128,
+  "chars": 4376
+}

@@ -1,0 +1,53 @@
+{
+  "kind": "spec",
+  "instance_id": "sympy__sympy-13878",
+  "dirs": [
+    "sympy/stats"
+  ],
+  "started": "2026-11-13T12:31:40",
+  "status": "done",
+  "returncode": 0,
+  "wall_s": 65,
+  "stderr_tail": "",
+  "model": "claude-sonnet-5-5",
+  "tools_available": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "tool_uses": {
+    "Bash:./t": 6,
+    "Grep": 1,
+    "Read": 11,
+    "Write": 1,
+    "Edit": 3
+  },
+  "num_turns": 23,
+  "replies": 12,
+  "usage": {
+    "input_tokens": 24,
+    "cache_creation_input_tokens": 28833,
+    "cache_read_input_tokens": 239425,
+    "output_tokens": 8424
+  },
+  "total_tokens": 276706,
+  "subtype": "success",
+  "notional_cost_usd": 0.22356250000000005,
+  "phases": [
+    {
+      "phase": "spec",
+      "status": "done",
+      "num_turns": 23,
+      "replies": 12,
+      "subtype": "success",
+      "wall_s": 65
+    }
+  ],
+  "outside_paths": [],
+  "reverted": [],
+  "words": 1246,
+  "chars": 10254
+}
