@@ -1,6 +1,6 @@
 # token-efficiency
 
-This experiment tests whether a spec or characterization tests, written before a task starts, mean an AI coding agent reads less of the codebase and uses fewer tokens to resolve the task, without lowering task success. It uses the 71 complex SWE-bench tasks of [characterisation-tests](../characterisation-tests/). The design, hypotheses and analysis plan are in [prereg/preregistration.md](prereg/preregistration.md) (frozen 2026-11-10, after the pilot; pilot results in [results/pilot_findings.md](results/pilot_findings.md)). The main run is done: results in [results/main_findings.md](results/main_findings.md). What that study's data already say is in [results/prior_data.md](results/prior_data.md).
+This experiment tests whether a spec or characterization tests, written before a task starts, mean an AI coding agent reads less of the codebase and uses fewer tokens to resolve the task, without lowering task success. It uses the 71 complex SWE-bench tasks of [characterisation-tests](../characterisation-tests/). The design, hypotheses and analysis plan are in [prereg/preregistration.md](prereg/preregistration.md) (frozen 2026-11-10, after the pilot; pilot results in [results/pilot_findings.md](results/pilot_findings.md)). The main run is done: results in [results/main_findings.md](results/main_findings.md), and the write-up in [article/specs-and-tests-in-advance.md](article/specs-and-tests-in-advance.md). What that study's data already say is in [results/prior_data.md](results/prior_data.md).
 
 ## Conditions
 Every run gets the same issue, environment, 60-turn limit and a line naming the task's directories. Only the artifacts differ:
@@ -24,7 +24,8 @@ The artifacts are written once per task by `scripts/make_artifacts.py`, in Claud
 | `runs/<run-id>/` | Per task run: prompt, transcript, `meta.json`, patches, `grade.json`. |
 | `scripts/` | `run.py` (task runs), `make_artifacts.py`, and `grade.py` and `regress.py`, unchanged from characterisation-tests. |
 | `analysis/` | `reading.py` (what the agent read, from its transcript), `collect.py` (runs → `results/runs.csv`, artifacts → `results/artifacts.csv`), `prior_data.py`, `pilot.py`, `main.py`. |
-| `results/` | Findings, CSVs and figures. |
+| `results/` | Findings, CSVs and figures (`fig_ratios.png`, from `analysis/main.py`). |
+| `article/` | The write-up, as published on the Unllock Lab site. |
 | `~/tokeff-work/` | Temporary workspaces, deleted after each run. |
 
 ## Runbook

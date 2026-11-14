@@ -230,6 +230,47 @@ def main():
         rho, p = stats.spearmanr(s, d, nan_policy="omit")
         print(f"  {c}: rho={rho:.2f} p={p:.3f} ({sz})")
 
+    figure(r, ratios(f2, TREAT), ratios(f1, TREAT))
+
+
+def figure(r, tok, src, seed=0):
+    """results/fig_ratios.png: token and source-reading ratios to N (mixed model, 95% CI), and
+    task success per condition (95% interval from resampling tasks). Same style as
+    characterisation-tests' fig_rates.png."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    blue = "#3b5b92"
+    rng = np.random.default_rng(seed)
+    tasks = r.task.unique()
+    per = r.groupby(["task", "condition"]).resolved.mean().unstack()
+    boot = np.array([per.loc[rng.choice(tasks, len(tasks))].mean() for _ in range(2000)])
+    succ = pd.DataFrame({"rate": per.mean(), "ci_low": np.percentile(boot, 2.5, 0),
+                         "ci_high": np.percentile(boot, 97.5, 0)}, index=per.columns).loc[ORDER]
+    fig, axes = plt.subplots(1, 3, figsize=(12, 3.6))
+    for ax, t, title in ((axes[0], tok, "Total tokens, ratio to N"), (axes[1], src, "Source code read, ratio to N")):
+        ax.axhline(1, color="#999999", lw=1)
+        ax.errorbar(range(len(t)), t.ratio, yerr=[t.ratio - t.ci_low, t.ci_high - t.ratio], fmt="o",
+                    capsize=4, color=blue)
+        ax.set_xticks(range(len(t)), t.index)
+        ax.set_xlim(-0.5, len(t) - 0.5)
+        ax.set_ylim(0.8, 1.3)
+        ax.set_title(title)
+        ax.grid(axis="y", alpha=.3)
+        ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:.1f}×"))
+    ax = axes[2]
+    ax.errorbar(range(4), succ.rate, yerr=[succ.rate - succ.ci_low, succ.ci_high - succ.rate], fmt="o",
+                capsize=4, color=blue)
+    ax.set_xticks(range(4), succ.index)
+    ax.set_title("Task success")
+    ax.set_ylim(0, 0.8)
+    ax.grid(axis="y", alpha=.3)
+    ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:.0%}"))
+    fig.suptitle("Ratios: mixed model, 95% CI. Success: rate per run, 95% interval from resampling tasks",
+                 fontsize=10)
+    fig.tight_layout()
+    fig.savefig(LAB / "results" / "fig_ratios.png", dpi=150)
+
 
 if __name__ == "__main__":
     main()
