@@ -22,7 +22,7 @@ The artifacts were written once per task by the same agent, in separate sessions
 
 The specification did not change total token use (ratio to no artifact 1.01, 95% CI [0.94, 1.08]). The characterization tests increased it by 16% ([1.09, 1.24], Holm-adjusted p < .001), and the two together by 6% (Holm-adjusted p = .13). No condition significantly reduced the amount of source code read. Task success was non-inferior in all three conditions.
 
-The agent consulted the specification in about half of the runs, mostly by searching it for a keyword, and then read the same source code. Writing an artifact cost 1.6 to 2.4 times the tokens of a run without one, and on average this cost was never recovered.
+The agent consulted the specification in about half of the runs, mostly by searching it for a keyword, and then read the same source code. Writing an artifact cost 1.6 to 2.4 times the tokens of a run without one, and on average this cost was never recovered. A follow-up without the directory hint in the prompt found that the agent did not read more code when it had to find the code itself (token ratio 0.95), leaving little for an artifact to save on these tasks.
 
 ## 1. Introduction
 
@@ -191,6 +191,26 @@ The characterization tests were read in nearly every T run, and they were run in
 
 **Repositories and artifact size.** T used more tokens than N in every repository. The effect of S varied between repositories from 0.92 (SymPy, 15 tasks) to 1.55 (seaborn, 1 task), and was 0.99 on Django's 27 tasks. Longer specifications were weakly associated with lower token ratios for S (Spearman ρ = −0.25, p = .03, uncorrected).
 
+### 4.5 Follow-up: without the directory hint
+
+Every prompt in the main study named the directories involved, which might have hidden a saving: an agent that has to locate the code itself could benefit more from a specification. To test whether such a saving was possible, condition N was run again on all 71 tasks, three times each, with the line naming the directories removed from the prompt (condition N0, 213 runs). These runs were graded with the SWE-bench tests only. The decision rule was fixed in writing before the runs:
+- a token ratio of N0 to N of at least 1.25 would indicate room for a specification to save tokens;
+- a ratio of 1.10 or less would indicate little room.
+
+Without the hint, the agent did not read more code or use more tokens (Table 3). It used 5% fewer tokens than N (ratio 0.95, 95% CI [0.89, 1.02]) and read 7% fewer source characters (0.93, [0.87, 1.00]), and task success was 54.5% against 53.1%. N0 used more tokens than N on 30 of 71 tasks.
+
+In 198 of the 213 runs, the agent's first action was a text search, which in 129 of them was for a name that appears in the issue. The median run made three tool calls before its first edit. The issues already identify the code concerned, so the directory line added nothing.
+
+*Table 3. N without the directory line (N0) against N (71 tasks, 3 runs each).*
+
+| | N | N0 | Ratio N0/N (95% CI) |
+|---|---|---|---|
+| Mean total tokens | 105,000 | 100,000 | 0.95 [0.89, 1.02] |
+| Mean source characters read | 6,970 | 6,330 | 0.93 [0.87, 1.00] |
+| Mean distinct source files read | 1.10 | 1.05 | 0.99 [0.94, 1.04] |
+| Mean model calls | 7.9 | 7.7 | 0.97 [0.92, 1.03] |
+| Task success | 53.1% | 54.5% | – |
+
 ## 5. Discussion
 
 The artifacts did not reduce the agent's reading or its token use. The specification was neutral in tokens and slightly increased cost. The characterization tests made runs more expensive, and neither affected task success.
@@ -199,12 +219,12 @@ The previous experiment's data indicate why the potential saving was small. On t
 
 The artifacts did not replace any of it. The agent treated the specification as one more file to search, found the relevant section, and then read the source code it pointed to. A description of the code was not accepted as a substitute for the code itself, which the agent needed in order to make the change. The characterization tests offered something the agent used: it read them and ran them as a check. That additional verification was paid for in tokens and produced no measurable gain in success.
 
-The result is specific to a setting in which the agent already knows where to look. The named directories gave every condition, including N, the main benefit a specification might have offered. In larger tasks, or tasks in which the relevant code must first be located, a specification might save more. This study does not test that case.
+The named directories might have given every condition the main benefit a specification could offer. The follow-up shows that they did not: without them, the agent found the code just as quickly, by searching for names taken from the issue. On these tasks, then, there was little search for any artifact to shorten. A specification might still save tokens on tasks where locating or understanding the code takes real exploration, such as issues that describe a symptom without naming the code, or changes that span many modules. This study does not test such tasks.
 
 ## 6. Limitations
 
 - **Same model writes and reads.** The artifacts were written by the same model that read them, one per task. Specifications written by people, or written to a different standard, might be used differently.
-- **Directories named in every prompt.** This removes most of the search that a specification could shorten, so the savings measured here are a lower bound for settings without such a hint.
+- **Directories named in every prompt.** The follow-up without the hint (Section 4.5) found no additional search to save. It ran only condition N, a few days after the main study and not randomised against it.
 - **Small tasks.** The tasks are SWE-bench issues with localized fixes. Tasks that require changes across a larger part of a codebase were not studied.
 - **Contamination.** SWE-bench Verified predates the model's training cutoff. Familiarity with the repositories may reduce the need to read code in every condition.
 - **Staleness.** The break-even analysis assumes that an artifact remains accurate across all the tasks it serves. In practice, artifacts go out of date as code changes, which makes the estimates optimistic.
@@ -214,7 +234,7 @@ The result is specific to a setting in which the agent already knows where to lo
 
 In this experiment, a specification or characterization tests written in advance did not make an AI coding agent read less code or use fewer tokens on real-world issues. The specification left token use unchanged. The tests increased it by 16%, and the two together by 6%. Task success was not affected.
 
-The agent consulted the specification in about half of the runs, mostly by searching it, and then read the same source code it would have read without it. Since writing an artifact cost more than a run, on these tasks the artifacts did not pay for themselves. For agents working on localized changes, where the relevant code is already easy to find, these results do not support writing specifications or characterization tests in order to reduce token use.
+The agent consulted the specification in about half of the runs, mostly by searching it, and then read the same source code it would have read without it. Since writing an artifact cost more than a run, on these tasks the artifacts did not pay for themselves. A follow-up without the directory hint showed that the agent finds the code from the issue alone, so there was little for an artifact to save. For agents working on localized changes, where the relevant code is easy to find, these results do not support writing specifications or characterization tests in order to reduce token use.
 
 ## References
 

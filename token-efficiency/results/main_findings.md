@@ -164,6 +164,6 @@ The tests artifact gave the agent something extra to read and run, and it did bo
 
 ## Limits
 - **One artifact per task.** The artifacts were written by the same model that reads them. Better specs might be used differently (§6).
-- **Named directories.** The directory line in every prompt removes most of the search a spec could save. Savings without it remain untested (pilot findings, option 2).
+- **Named directories.** The directory line in every prompt might have removed the search a spec could save. A follow-up without it found no extra search: the agent used 0.95 times N's tokens (`headroom.md`).
 - **Contamination.** SWE-bench Verified tasks predate the model's training. This may shrink every condition's need to read code alike.
 - **Staleness.** Break-even assumes the artifact never goes stale, so it is optimistic.

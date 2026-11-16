@@ -44,6 +44,7 @@ CHAR_TEST = re.compile(r"(^|/)test_characterization[^/]*\.py$"
 TEST_PATH = re.compile(r"(^|/)(tests?|testing)/|(^|/)test_[^/]*$|_tests?\.py$")
 USES_SPEC = {"S", "ST"}
 USES_TESTS = {"T", "ST"}
+NO_DIRS = {"N0"}  # prompt without the line naming the task's directories (prereg/headroom.md)
 
 
 def is_test_module(path):
@@ -161,6 +162,9 @@ def code_list(paths):
 
 def build_prompt(run, rows, placed):
     base = (ROOT / "prompts" / "base.md").read_text()
+    if run["condition"] in NO_DIRS:  # headroom check: the agent has to find the code itself
+        base = base.replace("The code involved is in {dirs}.\n", "")
+        assert "{dirs}" not in base
     method = (ROOT / "prompts" / f"{run['condition']}.md").read_text().strip()
     if placed.get("test_files"):
         method = method.replace("{test_files}", code_list(placed["test_files"]))
@@ -406,7 +410,7 @@ def do_run(run, rows):
     ws = WORK / run["id"]
     iid = run["task"]["instance_id"]
     meta = {"id": run["id"], "instance_id": iid, "repo": run["task"]["repo"],
-            "split": run["task"]["split"], "level": run["level"], "condition": run["condition"],
+            "split": run["split"], "level": run["level"], "condition": run["condition"],
             "rep": run["rep"], "max_turns": AGENT["max_turns"], "claude_bin": check_claude_bin(),
             "claude_version": sh(check_claude_bin(), "--version", check=False).stdout.strip(),
             "started": time.strftime("%Y-%m-%dT%H:%M:%S")}
@@ -441,7 +445,7 @@ def do_run(run, rows):
 
 def status():
     c = Counter((m["split"], m["condition"], m["status"]) for m in iter_meta())
-    for split in ("pilot", "main"):
+    for split in ("pilot", "main", "headroom"):
         total = len(plan(split))
         done = sum(v for k, v in c.items() if k[0] == split and k[2] == "done")
         print(f"{split}: {done}/{total} runs done")
@@ -451,13 +455,14 @@ def status():
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--split", choices=["pilot", "main"])
+    ap.add_argument("--split", choices=["pilot", "main", "headroom"])
     ap.add_argument("--task", help="only this task (instance id)")
     ap.add_argument("--max-runs", type=int, default=0)
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--remove-images", action="store_true", help="delete each task image when done")
     ap.add_argument("--status", action="store_true")
     ap.add_argument("--no-grade", action="store_true", help="skip grading (grade later with grade.py)")
+    ap.add_argument("--no-regress", action="store_true", help="grade with SWE-bench only, without the broader suite")
     args = ap.parse_args()
     if args.status:
         return status()
@@ -503,7 +508,7 @@ def main():
             if meta.get("char_pass_final") is not None:
                 line += f"  provided_tests_pass={meta['char_pass_final']}"
             if meta["status"] == "done" and not args.no_grade:
-                g = grade_run(r["id"])
+                g = grade_run(r["id"], ext=not args.no_regress)
                 line += f"  resolved={g.get('resolved')} regression={g.get('ext_regression')} ({g['status']})"
             print(line, flush=True)
             if meta.get("outside_paths"):

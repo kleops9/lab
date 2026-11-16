@@ -50,6 +50,8 @@ systemd-run --user --unit=tokeff-main --working-directory=$PWD \
 ```
 It is resumable: after a stop, start it again and finished work is skipped. Both scripts also take `--task <instance id>`.
 
+**Headroom check** (follow-up, `prereg/headroom.md`): N without the directory line (`N0`), 213 runs on the main tasks, graded with SWE-bench only. Start it the same way with `--unit=tokeff-headroom` and `./headroom_chain.sh >> ../logs/headroom.log`, then compare with `analysis/headroom.py`.
+
 ## Analysis
 Uses no Claude usage. From this folder:
 ```bash
@@ -57,4 +59,5 @@ Uses no Claude usage. From this folder:
 .venv/bin/python analysis/collect.py      # results/runs.csv and results/artifacts.csv
 .venv/bin/python analysis/pilot.py        # pilot: the §5 contrasts (exploratory) and artifact use
 .venv/bin/python analysis/main.py         # main run: the pre-registered tests (§5), then the exploratory outcomes
+.venv/bin/python analysis/headroom.py     # headroom check: N0 (no directory line) against N
 ```

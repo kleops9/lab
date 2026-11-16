@@ -47,13 +47,15 @@ def plan(split):
     with the order of conditions and repeats shuffled within a task by a seed derived from it."""
     d = CFG["design"]
     reps = d["pilot_runs_per_cell"] if split == "pilot" else d["runs_per_cell"]
+    # headroom: the follow-up check (prereg/headroom.md), N without the directory line (N0), on the main tasks
+    task_split, conditions = ("main", ["N0"]) if split == "headroom" else (split, d["conditions"])
     runs = []
     for task in load_tasks():
-        if task["split"] != split:
+        if task["split"] != task_split:
             continue
-        cells = [(c, r) for c in d["conditions"] for r in range(1, reps + 1)]
+        cells = [(c, r) for c in conditions for r in range(1, reps + 1)]
         random.Random(f"{d['seed']}:{task['instance_id']}").shuffle(cells)
-        runs += [dict(task=task, level=d["level"], condition=c, rep=r, id=run_id(task, c, r))
+        runs += [dict(task=task, split=split, level=d["level"], condition=c, rep=r, id=run_id(task, c, r))
                  for c, r in cells]
     return runs
 

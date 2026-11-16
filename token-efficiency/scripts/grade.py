@@ -63,13 +63,14 @@ def task_of(instance_id):
     return next(t for t in load_tasks() if t["instance_id"] == instance_id)
 
 
-def grade_run(rid):
+def grade_run(rid, ext=True):
     d = RUNS / rid
     meta = read_json(d / "meta.json")
     patch = (d / "patch_graded.diff").read_text()
     report = None if not patch.strip() else evaluate(meta["instance_id"], rid, patch)
     result = summarize(report, patch)
-    result.update(regressions(task_of(meta["instance_id"]), patch, rid))
+    if ext:
+        result.update(regressions(task_of(meta["instance_id"]), patch, rid))
     (d / "grade.json").write_text(json.dumps(result, indent=2))
     return result
 
