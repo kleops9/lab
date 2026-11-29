@@ -10,4 +10,8 @@ Experiments on AI coding agents. Each experiment has its own folder, with its ow
 ## Data
 The task runs' own folders (`runs/`, `runs_complex/`) are not in the repository, because of their size. Their results are in each experiment's `results/runs.csv`. In the transcripts and the notebook, the path of the home folder was replaced by `~` before the repository was made public. Nothing else in them was changed.
 
-The repository contains code and texts of other projects: see [third_party](third_party/).
+## Licence
+Copyright (c) 2026 Klearchos Douvantzis.
+- **Code** (`scripts/`, `analysis/`, and the Python files in `review/`) and **prompts**: [MIT](LICENSE).
+- **Articles, figures, pre-registrations, findings and other text, and result data** (`results/`, review scores, and session records): [CC BY 4.0](LICENSE-CC-BY-4.0.txt). Please credit Klearchos Douvantzis, Unllock Lab (https://unllock.com/lab/).
+- **Code and texts of other projects**, including where they are quoted or built on in the tasks, review packets, artifacts and transcripts, are not covered by these licences and keep their own: see [third_party](third_party/).
