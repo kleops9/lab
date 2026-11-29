@@ -47,7 +47,7 @@
     }
   ],
   "outside_paths": [
-    "Grep: /home/user/tokeff-work/sympy"
+    "Grep: ~/tokeff-work/sympy"
   ],
   "reverted": [],
   "words": 1254,

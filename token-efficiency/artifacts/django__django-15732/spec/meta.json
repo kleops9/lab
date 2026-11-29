@@ -48,7 +48,7 @@
     }
   ],
   "outside_paths": [
-    "Grep: /home/user/tokeff-work/django/db"
+    "Grep: ~/tokeff-work/django/db"
   ],
   "reverted": [],
   "words": 1495,
