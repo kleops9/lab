@@ -60,4 +60,5 @@ Uses no Claude usage. From this folder:
 .venv/bin/python analysis/pilot.py        # pilot: the §5 contrasts (exploratory) and artifact use
 .venv/bin/python analysis/main.py         # main run: the pre-registered tests (§5), then the exploratory outcomes
 .venv/bin/python analysis/headroom.py     # headroom check: N0 (no directory line) against N
+.venv/bin/python analysis/sensitivity.py  # post hoc checks added after publication
 ```

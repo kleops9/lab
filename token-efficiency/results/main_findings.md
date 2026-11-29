@@ -5,9 +5,9 @@
 - **Tests (T):** used 16% more tokens (1.09–1.24).
 - **Both (ST):** about 6% more, a difference that is not significant.
 - **Source reading:** no condition reduced it significantly.
-- **Task success:** non-inferior in all three conditions.
+- **Task success:** non-inferior in all three conditions in the pre-registered model. For T this does not hold in a post hoc comparison by task.
 
-Because the artifacts save nothing per task on average, their writing cost is never paid back.
+No saving per task was detected, so there is nothing from which the artifacts' writing cost could be paid back.
 
 The plan is in `prereg/preregistration.md` (frozen 2026-11-10). All numbers come from `analysis/main.py`, run on `results/runs.csv` (from `analysis/collect.py`). The pilot is excluded from these numbers; its results are in `pilot_findings.md`.
 
@@ -62,6 +62,16 @@ Mixed logistic model with characterisation-tests' `glmm.py`; population-averaged
 
 T's lower bound, at −4.3 points, comes closest to the margin.
 
+**Post hoc, by task** (`analysis/sensitivity.py`, added 2026-11-29). The model treats the runs of a cell as independent given the task, so it leaves out effects that vary between tasks. The one-sided 95% lower bounds of the per-task differences are:
+
+| | S | T | ST |
+|---|---|---|---|
+| Paired *t* | −3.2 | −5.7 | −3.5 |
+| Resampling tasks | −2.8 | −5.6 | −3.3 |
+| Tasks better / worse than N | 10 / 10 | 6 / 10 | 7 / 8 |
+
+S and ST stay above the margin. T does not, so its non-inferiority depends on the model.
+
 ### Robustness: per-task Wilcoxon on mean log tokens
 | | S | T | ST |
 |---|---|---|---|
@@ -82,9 +92,9 @@ k = (tokens to write the artifact) / (N's mean tokens − the condition's mean t
 | Median k, on the tasks where it saves | 15 | 21 | 28 |
 | Tasks with k ≤ 10 | 8 | 9 | 5 |
 
-On average, no artifact pays for itself:
-- **S:** the average saving of 300 tokens per run, against 249k to write the spec, would take about 760 tasks to repay.
-- **T and ST:** they cost tokens on every use, so they never repay.
+No artifact was found to pay for itself (95% intervals from resampling tasks, post hoc, `analysis/sensitivity.py`):
+- **S:** the average saving is 300 tokens per run (−7,200 to 8,400), which cannot be told apart from zero, against 249k to write the spec.
+- **T and ST:** the average saving is negative: −16,800 (−29,700 to −5,300) and −6,800 (−15,000 to 1,400).
 
 The tasks where an artifact does save tokens are scattered. On those tasks, the per-task differences are within the run-to-run noise (residual SD 0.35, three runs per cell). This all assumes the artifact never goes stale (§6).
 
@@ -167,3 +177,5 @@ The tests artifact gave the agent something extra to read and run, and it did bo
 - **Named directories.** The directory line in every prompt might have removed the search a spec could save. A follow-up without it found no extra search: the agent used 0.95 times N's tokens (`headroom.md`).
 - **Contamination.** SWE-bench Verified tasks predate the model's training. This may shrink every condition's need to read code alike.
 - **Staleness.** Break-even assumes the artifact never goes stale, so it is optimistic.
+- **Reading measure.** `reading.py` counts some output of Python programs as source, and some reads of paths with `pytest` in them as test runs (26% of runs have one or both). With both corrected, the source ratios to N are S 1.08, T 0.92 and ST 1.05 (all Holm-adjusted p ≥ 0.13), so no conclusion changes (`analysis/sensitivity.py`).
+- **Follow-up plan.** `prereg/headroom.md` was committed together with the follow-up's results, so git does not show that it came first.

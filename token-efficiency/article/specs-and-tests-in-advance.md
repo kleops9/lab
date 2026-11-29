@@ -20,9 +20,9 @@ Claude Code with `claude-sonnet-5-5` was run on 71 issues from SWE-bench Verifie
 
 The artifacts were written once per task by the same agent, in separate sessions that never saw the issue. 852 runs were analysed according to a pre-registered plan.
 
-The specification did not change total token use (ratio to no artifact 1.01, 95% CI [0.94, 1.08]). The characterization tests increased it by 16% ([1.09, 1.24], Holm-adjusted p < .001), and the two together by 6% (Holm-adjusted p = .13). No condition significantly reduced the amount of source code read. Task success was non-inferior in all three conditions.
+The specification did not change total token use (ratio to no artifact 1.01, 95% CI [0.94, 1.08]). The characterization tests increased it by 16% ([1.09, 1.24], Holm-adjusted p < .001), and the two together by 6% (Holm-adjusted p = .13). No condition significantly reduced the amount of source code read. Task success did not differ detectably from no artifact. It was non-inferior for the specification and for both artifacts together. For the tests alone it was non-inferior in the pre-registered model, but not in a post hoc comparison by task.
 
-The agent consulted the specification in about half of the runs, mostly by searching it for a keyword, and then read the same source code. Writing an artifact cost 1.6 to 2.4 times the tokens of a run without one, and on average this cost was never recovered. A follow-up without the directory hint in the prompt found that the agent did not read more code when it had to find the code itself (token ratio 0.95), leaving little for an artifact to save on these tasks.
+The agent consulted the specification in about half of the runs, mostly by searching it for a keyword, and then read the same source code. Writing an artifact cost 1.6 to 2.4 times the tokens of a run without one, and no saving was detected from which it could be recovered. A follow-up without the directory hint in the prompt found that the agent did not read more code when it had to find the code itself (token ratio 0.95), leaving little for an artifact to save on these tasks.
 
 ## 1. Introduction
 
@@ -99,9 +99,11 @@ The artifacts were part of the base commit, so they never appeared in the agent'
 
 H2 was tested with a linear mixed model, `log(total tokens) ~ condition + (1 | task)`, with N as the reference. The contrasts S − N, T − N and ST − N are reported as ratios of geometric means, with Holm's (1979) correction across the three at α = .05. H1 used the same model for log(1 + source characters read). H3 used a mixed-effects logistic regression with adaptive Gauss–Hermite quadrature. A condition was non-inferior if the one-sided 95% lower bound of its population-averaged difference in success from N exceeded −5 percentage points. A Wilcoxon signed-rank test on per-task mean log tokens served as a robustness check.
 
+Three sensitivity analyses were added after publication and are post hoc. The differences in success were also compared by task, with one-sided 95% lower bounds from a paired *t* interval and from resampling tasks, because the pre-registered model leaves out effects that vary between tasks. The mean token saving was given a 95% interval by resampling tasks. The H1 model was refitted after correcting two classification errors in the reading measure (Section 6).
+
 For the break-even analysis, the number of tasks an artifact must serve to repay its writing cost was computed per task as k = (tokens to write the artifact) / (mean tokens under N − mean tokens under the condition). k is undefined where the condition saves nothing.
 
-The plan, including the prompts and settings, was fixed and recorded before any data from the main run were collected.
+Apart from these sensitivity analyses, the plan, including the prompts and settings, was fixed and recorded before any data from the main run were collected.
 
 ### 3.7 Pilot
 
@@ -147,16 +149,18 @@ The per-task Wilcoxon test agreed for S (p = .41) and T (p < .001), and placed S
 
 In exploratory comparisons, S and ST read 11% and 10% more distinct source files than N, not fewer.
 
-**H3: task success was non-inferior in all three conditions.** The population-averaged differences from N were:
+**H3: task success was non-inferior in all three conditions in the pre-registered model, but for T this depends on the model.** The population-averaged differences from N were:
 - S: +1.7 percentage points (one-sided 95% lower bound −1.9);
 - T: −0.8 points (lower bound −4.3);
 - ST: +0.8 points (lower bound −2.7).
+
+Compared by task (post hoc), the lower bounds were −3.2 points for S, −5.7 for T and −3.5 for ST from the paired *t* interval, and −2.8, −5.6 and −3.3 from resampling tasks. S and ST remain above the margin of −5 points, and T does not. T resolved more runs than N on 6 tasks and fewer on 10. A loss of success of slightly more than 5 points under T can therefore not be excluded.
 
 ### 4.2 Break-even
 
 Writing a specification cost on average 249,000 tokens (median 188,000), and writing the characterization tests 165,000 (median 140,000). This is 2.4 and 1.6 times the mean tokens of a run under N.
 
-Under S, the mean saving per run was 300 tokens, so a specification would have to serve about 760 tasks to repay its writing cost. Under T and ST, every use cost tokens, so their cost was never recovered.
+Under S, the mean saving per run was 300 tokens, with a 95% interval from −7,200 to 8,400 obtained by resampling tasks (post hoc). No saving was detected, so no number of tasks can be given after which a specification would repay its writing cost. Under T and ST, runs used more tokens than N on average, so there was no average saving from which to recover the cost.
 
 Per task, S used fewer tokens than N on 30 of 71 tasks, with a median k of 15 on those tasks. T saved tokens on 26 tasks (median k = 21) and ST on 28 (median k = 28). On the remaining 58% to 63% of tasks, the artifact saved nothing, and where it did save tokens, the difference from N was within the run-to-run variation. These figures assume that an artifact remains accurate across all the tasks it serves.
 
@@ -193,7 +197,7 @@ The characterization tests were read in nearly every T run, and they were run in
 
 ### 4.5 Follow-up: without the directory hint
 
-Every prompt in the main study named the directories involved, which might have hidden a saving: an agent that has to locate the code itself could benefit more from a specification. To test whether such a saving was possible, condition N was run again on all 71 tasks, three times each, with the line naming the directories removed from the prompt (condition N0, 213 runs). These runs were graded with the SWE-bench tests only. The decision rule was fixed in writing before the runs:
+Every prompt in the main study named the directories involved, which might have hidden a saving: an agent that has to locate the code itself could benefit more from a specification. To test whether such a saving was possible, condition N was run again on all 71 tasks, three times each, with the line naming the directories removed from the prompt (condition N0, 213 runs). These runs were graded with the SWE-bench tests only. The decision rule was written down before the runs. It was committed to the study's repository together with the results, so this order cannot be verified from the repository's history:
 - a token ratio of N0 to N of at least 1.25 would indicate room for a specification to save tokens;
 - a ratio of 1.10 or less would indicate little room.
 
@@ -213,7 +217,7 @@ In 198 of the 213 runs, the agent's first action was a text search, which in 129
 
 ## 5. Discussion
 
-The artifacts did not reduce the agent's reading or its token use. The specification was neutral in tokens and slightly increased cost. The characterization tests made runs more expensive, and neither affected task success.
+The artifacts did not reduce the agent's reading or its token use. The specification was neutral in tokens and slightly increased cost. The characterization tests made runs more expensive, and neither had a detectable effect on task success.
 
 The previous experiment's data indicate why the potential saving was small. On these tasks the agent reads little code: about one source file per run, in targeted slices located by searching. The issue text often names the function concerned, and the prompt named the directories. In the previous experiment's direct-fix runs, the tokens attributable to reading source code, carried through the run, made up about 11% of a run's total. Even an artifact that replaced all of that reading at no cost of its own could have saved at most that much.
 
@@ -229,12 +233,18 @@ The named directories might have given every condition the main benefit a specif
 - **Contamination.** SWE-bench Verified predates the model's training cutoff. Familiarity with the repositories may reduce the need to read code in every condition.
 - **Staleness.** The break-even analysis assumes that an artifact remains accurate across all the tasks it serves. In practice, artifacts go out of date as code changes, which makes the estimates optimistic.
 - **Single agent and model.** All runs used one agent and one model.
+- **Non-inferiority of T.** The conclusion that the tests did not lower success by more than 5 points holds in the pre-registered model but not in the comparison by task (Section 4.1).
+- **Reading measure.** Tool calls were classified by patterns in the command. Some output of Python programs was counted as source code, and some reading of source files with `pytest` in their path was counted as running tests. One or both affected 26% of runs. With both corrected, the ratios to N were 1.08 (S), 0.92 (T) and 1.05 (ST), all Holm-adjusted p ≥ .13, and no conclusion changed.
 
 ## 7. Conclusion
 
-In this experiment, a specification or characterization tests written in advance did not make an AI coding agent read less code or use fewer tokens on real-world issues. The specification left token use unchanged. The tests increased it by 16%, and the two together by 6%. Task success was not affected.
+In this experiment, a specification or characterization tests written in advance did not make an AI coding agent read less code or use fewer tokens on real-world issues. The specification left token use unchanged. The tests increased it by 16%, and the two together by 6%, the latter not significantly. No condition changed task success detectably, although for the tests alone a loss of slightly more than 5 points cannot be excluded.
 
-The agent consulted the specification in about half of the runs, mostly by searching it, and then read the same source code it would have read without it. Since writing an artifact cost more than a run, on these tasks the artifacts did not pay for themselves. A follow-up without the directory hint showed that the agent finds the code from the issue alone, so there was little for an artifact to save. For agents working on localized changes, where the relevant code is easy to find, these results do not support writing specifications or characterization tests in order to reduce token use.
+The agent consulted the specification in about half of the runs, mostly by searching it, and then read the same source code it would have read without it. Since writing an artifact cost more than a run and no saving was detected, there is no evidence that the artifacts paid for themselves on these tasks. A follow-up without the directory hint showed that the agent finds the code from the issue alone, so there was little for an artifact to save. For agents working on localized changes, where the relevant code is easy to find, these results do not support writing specifications or characterization tests in order to reduce token use.
+
+## Corrections
+
+**29 November 2026.** Non-inferiority of task success under T is now reported as dependent on the model, after a post hoc comparison by task. The estimate that a specification repays its cost after about 760 tasks was removed, because the saving it was based on cannot be told apart from zero. The limits of the reading measure and of the follow-up's decision rule are now stated. The results of the pre-registered analysis are unchanged.
 
 ## References
 

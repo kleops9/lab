@@ -119,7 +119,7 @@ Condition A′ had the highest task success rate (65.3% vs. 54.0% for A; conditi
 
 Relative to A, B used 2.1 times as many turns, 2.8 times as many output tokens and 3.4 times the estimated API cost. The corresponding ratios for C were 2.3, 3.4 and 4.0.
 
-Within tasks, patches under B added on average 1.3 more substantive lines and 0.34 more units of cyclomatic complexity than patches under A (p = .02), and patches under C added 2.5 lines and 0.63 units (p < .001). A blind review of 80 successful patches, 20 per condition, rated each patch from 1 to 5 on correctness of intent, minimality, readability and consistency with the surrounding code. No criterion differed significantly between conditions (Kruskal–Wallis, all p ≥ .15). The review was performed by a single instance of a model from the same family as the agent, and 76% of its ratings were 4 or 5.
+Within tasks, patches under B added on average 1.3 more substantive lines and 0.34 more units of cyclomatic complexity than patches under A (p = .02), and patches under C added 2.5 lines and 0.63 units (p < .001). A blind review of 80 successful patches, 20 per condition, rated each patch from 1 to 5 on correctness of intent, minimality, readability and consistency with the surrounding code. No criterion differed significantly between conditions (Kruskal–Wallis, all p ≥ .15). The review was performed by `claude-sonnet-5-5`, the model that wrote the patches, with a separate call for each patch, and 76% of its ratings were 4 or 5. The plan also called for the author to score 40 of the patches, so that agreement could be measured. This was dropped after the model had scored all patches and before the conditions were revealed, so its ratings were not checked by a person.
 
 ## 5. Discussion
 
@@ -135,11 +135,16 @@ The exploratory results suggest two directions for further work, although they r
 - All runs used a single agent and a single model. Agents and models that write tests differently may produce different results.
 - Weak coverage was simulated by deleting test modules. This differs from code that has never been tested, since the remaining tests and project conventions were still available to the agent.
 - The turn limit for A′ was looser than intended, because Claude Code limits model replies, while the pilot measured tool round trips. A′ nonetheless used less effort than B by both measures, and the looser limit can only have favoured A′ in the comparison with B.
+- The blind review rests on the model that wrote the patches, which may favour them. The planned second review by the author was not carried out.
 - The number of tasks that varied in outcome between runs (nine) limits statistical power. Effects of moderate size in either direction cannot be excluded.
 
 ## 7. Conclusion
 
 In this experiment, instructing an AI coding agent to write characterization tests before changing code did not detectably reduce regressions on real-world issues with weak test coverage. It did not reduce task success, but it substantially increased effort. The agent's characterization tests passed in every run in which a regression occurred. Characterization tests remain a reasonable practice for human developers. For AI agents, these results do not support adding the instruction as a safeguard against regressions, and they indicate that existing test suites and code review remain necessary for detecting them.
+
+## Corrections
+
+**29 November 2026.** Section 4.4 now says that the blind review was made by the same model as the agent, in separate calls, and that the planned scoring by the author was dropped. Both were recorded in the study's pre-registration as deviations but were missing or imprecise here. No result is changed.
 
 ## References
 
