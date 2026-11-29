@@ -142,6 +142,10 @@ The exploratory results suggest two directions for further work, although they r
 
 In this experiment, instructing an AI coding agent to write characterization tests before changing code did not detectably reduce regressions on real-world issues with weak test coverage. It did not reduce task success, but it substantially increased effort. The agent's characterization tests passed in every run in which a regression occurred. Characterization tests remain a reasonable practice for human developers. For AI agents, these results do not support adding the instruction as a safeguard against regressions, and they indicate that existing test suites and code review remain necessary for detecting them.
 
+## Data and code
+
+The analysis code, prompts, pre-registration, review packets and per-run results are at [github.com/kleops9/lab](https://github.com/kleops9/lab/tree/main/characterisation-tests). The transcripts of the runs are not included, because of their size.
+
 ## Corrections
 
 **29 November 2026.** Section 4.4 now says that the blind review was made by the same model as the agent, in separate calls, and that the planned scoring by the author was dropped. Both were recorded in the study's pre-registration as deviations but were missing or imprecise here. No result is changed.

@@ -242,6 +242,10 @@ In this experiment, a specification or characterization tests written in advance
 
 The agent consulted the specification in about half of the runs, mostly by searching it, and then read the same source code it would have read without it. Since writing an artifact cost more than a run and no saving was detected, there is no evidence that the artifacts paid for themselves on these tasks. A follow-up without the directory hint showed that the agent finds the code from the issue alone, so there was little for an artifact to save. For agents working on localized changes, where the relevant code is easy to find, these results do not support writing specifications or characterization tests in order to reduce token use.
 
+## Data and code
+
+The analysis code, prompts, pre-registration, artifacts and per-run results are at [github.com/kleops9/lab](https://github.com/kleops9/lab/tree/main/token-efficiency). The transcripts of the task runs are not included, because of their size.
+
 ## Corrections
 
 **29 November 2026.** Non-inferiority of task success under T is now reported as dependent on the model, after a post hoc comparison by task. The estimate that a specification repays its cost after about 760 tasks was removed, because the saving it was based on cannot be told apart from zero. The limits of the reading measure and of the follow-up's decision rule are now stated. The results of the pre-registered analysis are unchanged.
